@@ -202,11 +202,11 @@ if (flagArg('all-endings')) {
     var hasLabel = Object.keys(progs).some(function (c) { return progs[c].ops.some(function (o) { return o.cmd === 'choice' && o.options.some(function (x) { return x.target.indexOf(frag) >= 0; }); }); });
     if (hasLabel) runs.push(['坏结局 ' + k, { be: frag }]);
   });
-  // 本作：终章坏结局由缺证据触发；好结局（非真结局）由羁绊不足/缺卡片触发
-  runs.push(['终章缺复制带 → be_ch5', { drop: base.drop.concat(['ch5_vhs_copy']), ft: ['rin', 'sayo'] }]);
-  runs.push(['羁绊偏向别人 → he_ch5', { ft: ['kiryu', 'aoi', 'tsuji', 'osawa', 'hamada'] }]);
-  runs.push(['缺卡片 → he_ch5', { drop: base.drop.concat(['ch5_card']), ft: ['rin', 'sayo'] }]);
-  runs.push(['专选铃与小夜 → te_ch5', { ft: ['rin', 'sayo'] }]);
+  // 本作：终章坏结局由缺教诲日志触发；归途（非真结局）由羁绊不足或没找到钟里的字触发
+  runs.push(['终章缺教诲日志 → be_ch5', { drop: base.drop.concat(['ch5_kyokai_log']), ft: ['hina', 'sayo'] }]);
+  runs.push(['羁绊偏向别人 → he_ch5', { ft: ['kira', 'hachiya', 'enjo', 'arisaka', 'mido', 'kashiwagi', 'ema'] }]);
+  runs.push(['缺钟里的字 → he_ch5', { drop: base.drop.concat(['ch5_clock_words']), ft: ['hina', 'sayo'] }]);
+  runs.push(['专选雏与小夜 → te_ch5', { ft: ['hina', 'sayo'] }]);
   var reached = {};
   runs.forEach(function (r) {
     var cfg = Object.assign({}, base, r[1]);

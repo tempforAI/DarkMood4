@@ -2016,7 +2016,7 @@ akari[normal]: 这一次，判决由我自己来念。
 sayo[sad]: ……灯小姐。
 sayo[sad]: 我也设过一座孤岛。
 @if !ft_sayo_4_seen -> ch5_p3_island
-sayo[sad]: 昨天晚上，我跟律君说过一遍。……今天，我说给你听。
+sayo[sad]: 昨天下午，我跟律君说过一遍。……今天，我说给你听。
 # ch5_p3_island
 sayo[normal]: 很多年前，在一座岛上，我把几个人关在一起。我也说，我只是把真相交给了他们。我也当了一回「判官」。
 sayo[sad]: 后来，有人死了。
