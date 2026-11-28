@@ -1664,6 +1664,7 @@
     }
     if ((m = hasMark(cf, 'mole'))) { circ(g, cx + (m.side || 1) * H.fw * 0.42, H.mouthY - r * 0.01, 1.8 * u); fillC(g, A('#4a2a2a', 0.8)); }
     marksExtra(C, g, H, cf, sp);
+    marksHook(C, g, H, cf, sp, X, 'under');
     void X;
   }
   function beard(C, g, H, cf, sp, m, hc) {
@@ -1736,6 +1737,7 @@
       rrect(g, -r * 0.06, -r * 0.02, r * 0.12, r * 0.04, r * 0.008); fillC(g, '#f4ead8'); strokeW(g, A(sp.ln, 0.5), 1 * u);
       g.restore();
     }
+    marksHook(C, g, H, cf, sp, X, 'over');
     void X;
   }
   function exprFxFace(C, g, H, cf, X, sp, fp) {
@@ -4349,6 +4351,955 @@
   } };
 
 
+  /* ====================== 第四部扩展（不归谷审判，2008 台风夜 / 1994 夏祭） ======================
+   * 只新增部件，不改动既有部件的外观：
+   *   发型 HAIR：shaved（剃光的头，配 ACC.scalp_shine）comb_over（稀疏的灰色侧分盖顶）；HEXTRA.strand（垂到眉间的一缕湿发）
+   *   服装 OUTFIT：raincoat（雨衣，o.reflect 反光带、o.hoodUp:false）jumpsuit（油污工装连体服）prison（浅灰囚服 + 号码布 o.num）
+   *          samue（作务衣：深色外衣 + 白衣领）yukata（浴衣，o.pat 'iris'|'goldfish'，o.kid 儿童兵儿带）
+   *          suit_loose（皱西装 + 松开的领带）manager（双排扣经理制服）blouse（圆领白衬衫 + 蝴蝶结）
+   *   配件 ACC：daisy（雏菊发夹）tie_pin bald_spot cig_ear pen_pocket bag_strap armband（报道臂章）wheelchair（轮椅，背后）
+   *          rakusu（络子/小袈裟）nameplate barred_bib（杜鹃横纹胸羽）pearl（珍珠耳钉）eyepatch_med（医用黑眼罩）
+   *          scalp_shine（光头高光）shavings（袖上的木屑）plaster（眉上的创可贴，盖在刘海上）brow_scar（露出的眉疤，盖在刘海上）
+   *   脸 MARKS（新注册表 HC.parts.marks，layer 'under'|'over'）：jowls frown_lines lipstick
+   *   道具 PROP：wrench keys folder verdict cane_silver（o.drape 搭在另一只手臂上的雨衣）scrapbook slide juzu（o.roll/o.scars/o.fresh/o.bandage/o.left/o.blood）
+   *          carving uchiwa mic choco flask_link（袖扣，o.nolink 缺左袖扣）
+   *   面具 MASK.cuckoo：木雕杜鹃面（灰色木纹、细长下弯的喙、红色眼圈；情绪由眼孔红光与兜帽阴影表现）
+   *   变体：cast 里写 variants: { 名: {覆盖配置} }，以 'id@名' 取用（HC.alias 可把别名映射到 'id@名'）
+   */
+  var MARKS = {};
+  HC.parts.marks = MARKS;
+  function marksHook(C, g, H, cf, sp, X, layer) {
+    var m = cf.marks || [], i, d, o;
+    for (i = 0; i < m.length; i++) { o = typeof m[i] === 'string' ? { k: m[i] } : m[i]; d = MARKS[o.k]; if (d && (d.layer || 'under') === layer && !(H.chibi && d.noChibi)) d.draw(C, g, H, cf, sp, X, o); }
+  }
+  /* ---------- 发型 ---------- */
+  HAIR.shaved = { vol: 0.004, hl: 0.11, w: 0.962, cap: 'buzz', bangs: { k: 'none' }, side: { k: 'none' }, back: { k: 'none' }, noFly: 1 };
+  HAIR.comb_over = { vol: 0.0, hl: 0.3, cap: 'thin', bangs: { k: 'none' }, side: { k: 'sideburn' }, back: { k: 'short', len: -0.04 }, noFly: 1 };
+  BANGS.combover = function (o, H, hs, G, rnd, C) {
+    var r = H.r, cx = H.cx, fw = H.fw, ps = (hs.bangs.part || 0.7) >= 0 ? 1 : -1, n = pickN([4, 6, 8], C), i;
+    // 从一侧的分缝把稀疏的长发梳过头顶，盖不住的地方露出头皮
+    for (i = 0; i < n; i++) {
+      var t = i / (n - 1), x0 = cx + ps * G.rx * (0.86 - t * 0.06), y0 = G.top + G.ry * (0.62 - t * 0.12);
+      var x1 = cx - ps * G.rx * (0.55 + rnd() * 0.3), y1 = G.top + G.ry * (0.12 + t * 0.34) + rnd.jit(0, r * 0.01);
+      o.front.push({ thin: 1, L: lock(x0, y0, x1, y1, r * (0.022 + rnd() * 0.012), -r * (0.05 + t * 0.03), r * 0.004) });
+    }
+    // 两三根翘起的乱发
+    for (i = 0; i < 3; i++) { var sx = cx + ps * G.rx * (0.1 - i * 0.25), sy = G.top + G.ry * (0.16 + i * 0.05); o.front.push({ thin: 1, fly: 1, L: lock(sx, sy, sx - ps * r * (0.05 + i * 0.02), sy - r * (0.06 - i * 0.012), r * 0.008, ps * r * 0.03) }); }
+  };
+  HEXTRA.strand = function (o, H, hs, G, rnd, C, ex) {
+    var r = H.r, cx = H.cx, s = ex.side || -1;
+    o.front.push({ bang: 1, L: lock(cx + s * H.fw * 0.12, G.top + G.ry * 0.3, cx + s * H.fw * 0.05, H.eyeY - r * 0.035, H.fw * 0.12, -s * r * 0.05) });
+    o.front.push({ thin: 1, L: lock(cx + s * H.fw * 0.18, G.top + G.ry * 0.4, cx + s * H.fw * 0.17, H.eyeY - r * 0.06, r * 0.012, -s * r * 0.02) });
+  };
+
+  /* ---------- 通用：袖子卷起的前臂（皮肤） ---------- */
+  function armGeo(B, x0, x1, y1, w0, w1) {
+    var y0 = B.bot + 12, dx = x1 - x0, dy = y1 - y0, l = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l, ny = dx / l;
+    return { x0: x0, y0: y0, x1: x1, y1: y1, dx: dx, dy: dy, l: l, nx: nx, ny: ny, ux: dx / l, uy: dy / l, ang: Math.atan2(dy, dx) + PI / 2,
+      at: function (t, k) { var w = lerp(w0, w1, smooth01(t)) * (1 + 0.1 * Math.sin(clamp(t * 1.6, 0, 1) * PI)); return [lerp(x0, x1, t) + nx * w * k, lerp(y0, y1, t) + ny * w * k]; } };
+  }
+  function armPoly(Ag, t0, t1, k, tip) {
+    var pts = [], i, n = 10, p;
+    for (i = 0; i <= n; i++) { p = Ag.at(lerp(t0, t1, i / n), k); pts.push(p[0], p[1]); }
+    if (tip) { var e = Ag.at(t1, 0); pts.push(e[0] + Ag.ux * tip, e[1] + Ag.uy * tip); }
+    for (i = n; i >= 0; i--) { p = Ag.at(lerp(t0, t1, i / n), -k); pts.push(p[0], p[1]); }
+    return pts;
+  }
+  // o: { sleeve 袖色, roll 卷到的位置(0..1，默认 0.3), marks(g, Ag) 皮肤上的痕迹, bandage [t0,t1] }
+  function skinForearm(C, g, H, B, x0, x1, y1, o) {
+    o = o || {};
+    var r = B.r, u = B.u * C.lw, sp = H.sp, Ag = armGeo(B, x0, x1, y1, r * 0.165, r * 0.095), roll = o.roll === undefined ? 0.3 : o.roll, i;
+    var f = function (g2) { smoothPoly(g2, armPoly(Ag, 0, 1, 1, r * 0.02), true); };
+    if (C.l >= 1 && C.g) { var mg = C.g; mg.save(); mg.globalCompositeOperation = 'source-atop'; mg.translate(r * 0.02, r * 0.02); f(mg); fillC(mg, 'rgba(20,10,30,0.12)'); mg.restore(); }
+    piece(C, g, { f: f, fill: sp.b, sh: function (g2) {
+      var a = Ag.at(0.6, -1), b = Ag.at(0.6, 1);
+      g2.fillStyle = K.lin(g2, a[0], a[1], b[0], b[1], [A(sp.s, 0.55), A(sp.b, 0), A(sp.hl, C.l >= 1 ? 0.3 : 0.12)]); g2.fillRect(Math.min(x0, x1) - r, Math.min(Ag.y0, y1) - r * 0.3, Math.abs(Ag.dx) + r * 2, Math.abs(Ag.dy) + r * 0.6);
+      if (C.m >= 1) { var m0 = Ag.at(0.5, 0.25), m1 = Ag.at(0.85, 0.15); g2.beginPath(); g2.moveTo(m0[0], m0[1]); g2.lineTo(m1[0], m1[1]); strokeW(g2, A(sp.s, 0.35), r * 0.02); }
+      if (o.marks) o.marks(g2, Ag);
+      if (o.bandage) {
+        var t0 = o.bandage[0], t1 = o.bandage[1];
+        smoothPoly(g2, armPoly(Ag, t0, t1, 1.08), true); fillC(g2, '#f2eee4');
+        if (C.m >= 1) for (i = 0; i <= 7; i++) { var tt = lerp(t0, t1, i / 7), p0 = Ag.at(tt, -1.08), p1 = Ag.at(tt + 0.04, 1.08); g2.beginPath(); g2.moveTo(p0[0], p0[1]); g2.lineTo(p1[0], p1[1]); strokeW(g2, A('#9a9080', 0.55), 1 * u); }
+        var bc = Ag.at(lerp(t0, t1, 0.55), 0.2); ell(g2, bc[0], bc[1], r * 0.03, r * 0.018, Ag.ang); fillC(g2, A('#b04038', 0.35));
+        var q0 = Ag.at(t1 - 0.02, 0), q1 = Ag.at(t1 - 0.02, 1.08); g2.fillStyle = K.lin(g2, q0[0], q0[1], q1[0], q1[1], [A('#000', 0), A('#5a5040', 0.25)]); g2.fill();
+      }
+    }, ln: sp.ln, lw: 1.2 * u, ow: 2.2 * u });
+    if (o.bandage) { smoothPoly(g, armPoly(Ag, o.bandage[0], o.bandage[1], 1.08), true); strokeW(g, '#8a8070', 1.1 * u); }
+    // 卷起的袖子
+    if (roll > 0) {
+      var sc = o.sleeve || cf0(H).sleeve, p = pal(sc);
+      piece(C, g, { f: function (g2) { smoothPoly(g2, armPoly(Ag, 0, roll, 1.14), true); }, fill: p.b, tex: C.t > 0 ? clothTex(p.b, 'cotton') : null,
+        sh: function (g2) { var a = Ag.at(0.1, -1.2), b = Ag.at(0.1, 1.2); g2.fillStyle = K.lin(g2, a[0], a[1], b[0], b[1], [A(p.d, 0.5), A(p.b, 0), A(p.l, 0.2)]); g2.fillRect(0, 0, C.W, C.H);
+          if (C.m >= 1) for (var k = 0; k < 3; k++) fold(g2, Ag.at(0.05 + k * 0.08, -0.9)[0], Ag.at(0.05 + k * 0.08, -0.9)[1], Ag.at(0.09 + k * 0.08, 0.7)[0], Ag.at(0.09 + k * 0.08, 0.7)[1], r * 0.01, r * 0.01, A(p.s, 0.7)); }, ln: p.ln, lw: 1.2 * u, ow: 2 * u });
+      piece(C, g, { f: function (g2) { smoothPoly(g2, armPoly(Ag, roll - 0.07, roll + 0.015, 1.26), true); }, fill: K.shade(sc, 0.06),
+        sh: function (g2) { var a = Ag.at(roll - 0.07, 0), b = Ag.at(roll, 0); g2.fillStyle = K.lin(g2, a[0], a[1], b[0], b[1], [A(p.s, 0.5), A(p.l, 0.25), A(p.s, 0.3)]); g2.fillRect(0, 0, C.W, C.H); }, ln: p.ln, lw: 1.2 * u, ow: 2 * u });
+    }
+    return Ag;
+  }
+  function cf0(H) { return { sleeve: '#606870' }; }
+  // 抓握：把手指横向绕在杆上（杆方向与竖直夹角 tilt），返回手腕点
+  function gripHand(C, g, H, B, gx, gy, tilt, sd, k, col, o) {
+    var r = B.r, ox = sd * r * 0.13 * k / 0.72, wx = gx + Math.cos(tilt) * ox, wy = gy + Math.sin(tilt) * ox;
+    hand(C, g, H, wx, wy, -sd * PI / 2 + tilt, k, 'hold', col, -sd, o);
+    return [wx + Math.cos(tilt) * sd * r * 0.03, wy + Math.sin(tilt) * sd * r * 0.03];
+  }
+
+  /* ---------- 服装 ---------- */
+  function vinylSheen(C, g2, B, p, seed, drops) {
+    var r = B.r, u = B.u * C.lw, rn = K.rng(seed), i;
+    if (C.l >= 1) {
+      for (i = 0; i < 4; i++) { var x = B.cx + (rn() * 2 - 1) * B.sw * 1.05, w = r * (0.04 + rn() * 0.05); g2.fillStyle = K.lin(g2, x - w, 0, x + w, 0, [A(p.l, 0), A('#ffffff', 0.05 + rn() * 0.06), A(p.l, 0)]); g2.fillRect(x - w, B.ny, w * 2, B.bot - B.ny); }
+      g2.fillStyle = K.lin(g2, B.cx - B.sw, B.shY, B.cx - B.sw * 0.4, B.shY + r * 0.3, [A('#ffffff', 0.22), A('#ffffff', 0)]); g2.fillRect(B.cx - B.sw * 1.3, B.shY - r * 0.2, B.sw, r * 0.6);
+    }
+    if (drops && C.m >= 1) {
+      var n = K.byModel(C.q, 14, 26, 40);
+      for (i = 0; i < n; i++) {
+        var dx = B.cx + (rn() * 2 - 1) * B.sw * 1.15, dy = B.ny + rn() * (B.bot - B.ny), dr = r * (0.006 + rn() * 0.009), streak = rn() < 0.35;
+        if (streak) { g2.beginPath(); g2.moveTo(dx, dy - dr * 4); g2.lineTo(dx, dy); strokeW(g2, A(p.l, 0.45), dr * 0.9); }
+        ell(g2, dx, dy, dr * 0.8, dr); fillC(g2, A(p.d, 0.35));
+        ell(g2, dx - dr * 0.25, dy - dr * 0.3, dr * 0.35, dr * 0.4); fillC(g2, A('#ffffff', C.l >= 1 ? 0.75 : 0.5));
+      }
+    }
+    void u;
+  }
+  OUTFIT.raincoat = { draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx, c = o.c || '#e0b828', i, s;
+    top(C, g, B, o.c2 || '#3a4250', { tex: 'cotton', nl: { y: B.ny + r * 0.06 } });
+    var J = jacket(C, g, H, B, { c: c, tex: 'shirt', lapel: 'wide', lapW: 0.15, vy: 0.3, vx: 0.035, ox: 0.035, buttons: 0, inf: 0.07, drape: 1, sh: function (g2, p) { vinylSheen(C, g2, B, p, 'rc' + c, o.drops !== false); } });
+    var p = J.p;
+    // 按扣（门襟）
+    for (i = 0; i < 5; i++) { var by = J.vy + r * 0.07 + i * r * 0.2; if (by > B.bot) break; circ(g, cx + r * 0.008, by, r * 0.017); fillC(g, C.l >= 1 ? K.rad(g, cx, by - r * 0.006, 0, r * 0.02, ['#f4f4f8', '#9a9ca8', '#4a4c58']) : '#a8aab4'); strokeW(g, p.ln, 1 * u); }
+    // 反光带
+    if (o.reflect) {
+      var ry = B.ny + r * (o.reflectY || 0.72), rc = o.reflect === true ? '#c8ccd4' : o.reflect;
+      g.save(); bodyPath(B, 0.07 * r, {})(g); g.clip();
+      g.beginPath(); g.rect(B.cx - B.sw * 2, ry, B.sw * 4, r * 0.055); fillC(g, C.l >= 1 ? K.lin(g, 0, ry, 0, ry + r * 0.055, ['#f4f6fa', rc, K.mix(rc, '#5a6070', 0.4)]) : rc);
+      g.beginPath(); g.moveTo(B.cx - B.sw * 2, ry); g.lineTo(B.cx + B.sw * 2, ry); g.moveTo(B.cx - B.sw * 2, ry + r * 0.055); g.lineTo(B.cx + B.sw * 2, ry + r * 0.055); strokeW(g, A(p.ln, 0.6), 1 * u);
+      g.restore();
+      g.beginPath(); g.moveTo(cx + r * 0.035, ry - r * 0.01); g.lineTo(cx + r * 0.035, ry + r * 0.065); strokeW(g, p.ln, 1.3 * u);
+    }
+    // 肩部的雨水
+    if (C.m >= 1 && C.l >= 1) for (s = -1; s <= 1; s += 2) { ell(g, cx + s * B.sw * 0.7, B.shY - r * 0.02, r * 0.05, r * 0.01, s * 0.2); fillC(g, A('#ffffff', 0.3)); }
+  }, back: function (C, g, H, B, o) {
+    // 放下的兜帽，堆在颈后
+    var r = B.r, u = B.u * C.lw, p = pal(o.c || '#e0b828');
+    piece(C, g, { f: function (g2) { sym(g2, B.cx, [0, B.ny - r * 0.22], [[B.nw * 1.6, B.ny - r * 0.24, B.nw * 2.9, B.ny - r * 0.12, B.nw * 3.0, B.ny + r * 0.06], [0, B.ny + r * 0.1]]); }, fill: p.s,
+      sh: function (g2) { g2.fillStyle = K.lin(g2, 0, B.ny - r * 0.25, 0, B.ny, [A(p.l, 0.35), A(p.d, 0.4)]); g2.fillRect(B.cx - r, B.ny - r * 0.3, r * 2, r * 0.4); }, ln: p.ln, lw: 1.2 * u, ow: 2.2 * u });
+  }, sprite: { legs: 'pants', coat: 0.62, front: 'none' } };
+  OUTFIT.raincoat.spr = function (C, g, S, o, cf, G) {
+    var r = S.r, u = S.u * C.lw, i;
+    g.beginPath(); g.moveTo(G.cx, G.neckY + r * 0.05); g.lineTo(G.cx, G.hipY + r * 0.4); strokeW(g, pal(o.c || '#e0b828').ln, 1.2 * u);
+    for (i = 0; i < 4; i++) { circ(g, G.cx + r * 0.03, G.shY + r * (0.15 + i * 0.17), r * 0.022); fillC(g, '#c8c8d0'); }
+    if (o.reflect) { g.fillStyle = '#d0d4dc'; g.fillRect(G.cx - G.bw * 1.05, G.shY + r * 0.45, G.bw * 2.1, r * 0.06); }
+  };
+  OUTFIT.jumpsuit = { draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx, c = o.c || '#6a6448', s, i;
+    top(C, g, B, o.c2 || '#4a4434', { tex: 'cotton', nl: { y: B.ny + r * 0.05 } });
+    var vy = B.ny + r * 0.3, rs = K.rng('oil' + c);
+    var p = garment(C, g, B, bodyPath(B, 0.045 * r, { y: vy, v: 1, w: B.nw * 1.12 }), c, { tex: 'canvas', inf: 0.045 * r, drape: 1, sh: function (g2, p) {
+      if (o.stains === false) return;
+      var n = K.byModel(C.q, 5, 8, 11);
+      for (i = 0; i < n; i++) { var sx = cx + (rs() * 2 - 1) * B.sw * 1.05, sy = B.ny + r * (0.3 + rs() * 0.95), sr = r * (0.025 + rs() * 0.05);
+        g2.fillStyle = K.rad(g2, sx, sy, 0, sr, [A('#1a1610', 0.45), A('#2a2418', 0.25), A('#2a2418', 0)]); g2.fillRect(sx - sr, sy - sr, sr * 2, sr * 2); }
+      if (C.l >= 1) { var hx = cx + B.sw * 0.35, hy = B.ny + r * 0.95; g2.fillStyle = K.rad(g2, hx, hy, 0, r * 0.06, [A('#0a0806', 0.5), A('#0a0806', 0)]); g2.fillRect(hx - r * 0.07, hy - r * 0.07, r * 0.14, r * 0.14); }
+    } });
+    collarShirt(C, g, B, c, { open: 1, len: 1.1 });
+    // 拉链
+    g.beginPath(); g.moveTo(cx, vy); g.lineTo(cx, B.bot + 4); strokeW(g, p.ln, 1.6 * u);
+    if (C.m >= 1) { g.strokeStyle = A('#a8a898', 0.8); g.lineWidth = 1 * u; for (i = 0; i < 40; i++) { var zy = vy + i * r * 0.028; if (zy > B.bot) break; g.beginPath(); g.moveTo(cx - r * 0.007, zy); g.lineTo(cx + r * 0.007, zy); g.stroke(); } }
+    rrect(g, cx - r * 0.012, vy, r * 0.024, r * 0.05, r * 0.005); fillC(g, '#b8b8b0'); strokeW(g, '#40403a', 1 * u);
+    // 胸前带盖的口袋
+    for (s = -1; s <= 1; s += 2) {
+      var px = cx + s * B.sw * 0.47, py = B.ny + r * 0.5;
+      rrect(g, px - r * 0.1, py, r * 0.2, r * 0.23, r * 0.012); strokeW(g, p.ln, 1.3 * u);
+      P(g, ['M', -r * 0.105, py - r * 0.005, 'L', r * 0.105, py - r * 0.005, 'L', r * 0.105, py + r * 0.06, 'L', 0, py + r * 0.075, 'L', -r * 0.105, py + r * 0.06, 'Z'], px, 1); fillC(g, K.shade(c, -0.06)); strokeW(g, p.ln, 1.2 * u);
+      if (C.m >= 1) { P(g, ['M', -r * 0.09, py + r * 0.008, 'L', r * 0.09, py + r * 0.008], px, 1); strokeW(g, A(p.l, 0.5), 0.9 * u); }
+      button(C, g, px, py + r * 0.05, r * 0.012, dk(c, 0.4), u);
+      if (s < 0 && o.pen !== false) { rrect(g, px + r * 0.03, py - r * 0.09, r * 0.022, r * 0.1, r * 0.006); fillC(g, '#3a3a40'); strokeW(g, '#101014', 0.9 * u); }
+    }
+    // 名牌布
+    if (o.patch !== false) { var nx = cx + B.sw * 0.47, ny2 = B.ny + r * 0.38; rrect(g, nx - r * 0.07, ny2 - r * 0.025, r * 0.14, r * 0.05, r * 0.02); fillC(g, '#e8e4d4'); strokeW(g, p.ln, 1 * u);
+      if (C.m >= 1) { g.beginPath(); g.moveTo(nx - r * 0.045, ny2); g.lineTo(nx + r * 0.045, ny2); strokeW(g, A('#3a3a5a', 0.7), r * 0.012); } }
+  }, sprite: { legs: 'pants', front: 'none' } };
+  OUTFIT.jumpsuit.spr = function (C, g, S, o, cf, G) { var r = S.r, u = S.u * C.lw; g.beginPath(); g.moveTo(G.cx, G.neckY + r * 0.15); g.lineTo(G.cx, G.hipY); strokeW(g, pal(o.c || '#6a6448').ln, 1.2 * u); ell(g, G.cx + r * 0.12, G.shY + r * 0.6, r * 0.06, r * 0.04); fillC(g, A('#1a1610', 0.35)); };
+  OUTFIT.prison = { draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx, c = o.c || '#a8aaa4', i;
+    top(C, g, B, o.c2 || '#e8e8e2', { tex: 'cotton', nl: { y: B.ny + r * 0.05 } });
+    var vy = B.ny + r * 0.24;
+    var p = garment(C, g, B, bodyPath(B, 0.04 * r, { y: vy, v: 1, w: B.nw * 1.08 }), c, { tex: 'canvas', inf: 0.04 * r, drape: 1, sh: function (g2, p) {
+      if (C.l >= 1) { g2.fillStyle = A(p.d, 0.12); g2.fillRect(B.cx - B.sw * 2, B.ny, B.sw * 4, B.bot - B.ny); }
+      if (C.m >= 1) { var rw = K.rng('pr'); for (var k = 0; k < 6; k++) { var fx = cx + (rw() * 2 - 1) * B.sw * 0.9, fy = B.ny + r * (0.4 + rw() * 0.7); fold(g2, fx, fy, fx + r * (rw() - 0.5) * 0.1, fy + r * 0.15, r * 0.01, r * 0.01, A(p.s, 0.5)); } }
+    } });
+    collarShirt(C, g, B, c, { open: 1, len: 0.85 });
+    g.beginPath(); g.moveTo(cx, vy); g.lineTo(cx, B.bot + 4); strokeW(g, p.ln, 1.4 * u);
+    for (i = 0; i < 4; i++) { var by = vy + r * 0.08 + i * r * 0.2; if (by > B.bot) break; button(C, g, cx - r * 0.016, by, r * 0.013, '#e4e4de', u); }
+    // 号码布（白底黑字，缝在左胸 = 观者右）
+    var tx = cx + B.sw * 0.5, ty = B.ny + r * 0.46, tw = r * 0.2, th = r * 0.1;
+    piece(C, g, { f: function (g2) { rrect(g2, tx - tw / 2, ty - th / 2, tw, th, r * 0.006); }, fill: '#f4f4ee', sh: function (g2) { g2.fillStyle = A('#9a9a90', 0.3); g2.fillRect(tx, ty - th, tw, th * 2); }, ln: '#5a5a54', lw: 1.1 * u, ow: 1.5 * u });
+    if (C.m >= 1) { g.setLineDash([2.5 * u, 2 * u]); rrect(g, tx - tw / 2 + r * 0.008, ty - th / 2 + r * 0.008, tw - r * 0.016, th - r * 0.016, r * 0.004); strokeW(g, A('#7a7a70', 0.7), 0.8 * u); g.setLineDash([]); }
+    K.text(g, o.num || '307', tx, ty + r * 0.004, Math.round(r * 0.066), '#1a1a1a', { weight: 'bold', font: 'Arial, Helvetica, sans-serif' });
+  }, sprite: { legs: 'pants', legC: '#9a9c96', front: 'none' } };
+  OUTFIT.prison.spr = function (C, g, S, o, cf, G) { var r = S.r; g.fillStyle = '#f4f4ee'; g.fillRect(G.cx + r * 0.08, G.shY + r * 0.25, r * 0.16, r * 0.09); g.fillStyle = '#2a2a2a'; g.fillRect(G.cx + r * 0.1, G.shY + r * 0.285, r * 0.12, r * 0.02); };
+  OUTFIT.samue = { draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx, c = o.c || '#22222a', s;
+    var kb = kimonoBody(C, g, H, B, c, o.eri || K.shade(c, 0.08), o.c2 || '#f0ece4', { tex: 'cotton', cross: o.cross || 0.46 });
+    var ep = pal(o.eri || K.shade(c, 0.08));
+    // 衿上的刺子绣
+    if (C.m >= 1) {
+      g.setLineDash([3 * u, 3 * u]); g.strokeStyle = A(ep.l, 0.55); g.lineWidth = 0.9 * u;
+      g.beginPath(); g.moveTo(cx + B.nw * 1.04 + r * 0.03, B.ny - r * 0.04); g.lineTo(cx - B.sw * 0.5 + r * 0.03, B.bot + 4); g.stroke();
+      g.beginPath(); g.moveTo(cx - B.nw * 1.04 - r * 0.03, B.ny - r * 0.04); g.lineTo(cx - r * 0.02, kb.cross + r * 0.04); g.stroke();
+      g.setLineDash([]);
+    }
+    // 系带
+    var ty = kb.cross + r * 0.3, tx = cx - B.sw * 0.22;
+    for (s = 0; s < 2; s++) { g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + r * (0.02 + s * 0.03), ty + r * 0.08, tx + r * (0.0 + s * 0.05), ty + r * (0.17 + s * 0.03)); strokeW(g, ep.ln, r * 0.026); g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + r * (0.02 + s * 0.03), ty + r * 0.08, tx + r * (0.0 + s * 0.05), ty + r * (0.17 + s * 0.03)); strokeW(g, ep.b, r * 0.016); }
+    circ(g, tx, ty, r * 0.016); fillC(g, ep.b); strokeW(g, ep.ln, 1 * u);
+  }, sprite: { legs: 'pants', front: 'cross' } };
+  /* 浴衣花纹 */
+  function irisMotif(C, g, x, y, sz, rot, c, ln, u) {
+    g.save(); g.translate(x, y); g.rotate(rot);
+    var lc = K.mix(c, ln, 0.25), i;
+    for (i = -1; i <= 1; i += 2) { g.beginPath(); g.moveTo(i * sz * 0.08, sz * 0.2); g.quadraticCurveTo(i * sz * 0.35, sz * 0.75, i * sz * 0.2, sz * 1.25); g.quadraticCurveTo(i * sz * 0.16, sz * 0.7, i * sz * 0.0, sz * 0.25); g.closePath(); fillC(g, A(lc, 0.85)); }
+    g.beginPath(); g.moveTo(0, sz * 0.15); g.lineTo(sz * 0.02, sz * 1.1); strokeW(g, A(lc, 0.9), sz * 0.05);
+    for (i = -1; i <= 1; i += 2) { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(i * sz * 0.25, -sz * 0.05, i * sz * 0.55, sz * 0.1, i * sz * 0.5, sz * 0.42); g.bezierCurveTo(i * sz * 0.35, sz * 0.32, i * sz * 0.15, sz * 0.2, 0, sz * 0.12); g.closePath(); fillC(g, c); if (C.m >= 1) strokeW(g, A(ln, 0.5), 0.8 * u); }
+    g.beginPath(); g.moveTo(-sz * 0.13, 0); g.bezierCurveTo(-sz * 0.22, -sz * 0.35, -sz * 0.05, -sz * 0.55, 0, -sz * 0.6); g.bezierCurveTo(sz * 0.05, -sz * 0.55, sz * 0.22, -sz * 0.35, sz * 0.13, 0); g.closePath(); fillC(g, c); if (C.m >= 1) strokeW(g, A(ln, 0.5), 0.8 * u);
+    if (C.m >= 1) { ell(g, -sz * 0.3, sz * 0.22, sz * 0.06, sz * 0.03, 0.5); fillC(g, A('#e8c040', 0.85)); ell(g, sz * 0.3, sz * 0.22, sz * 0.06, sz * 0.03, -0.5); fillC(g, A('#e8c040', 0.85)); }
+    g.restore();
+  }
+  function goldfishMotif(C, g, x, y, sz, rot, c, ln, u, black) {
+    g.save(); g.translate(x, y); g.rotate(rot);
+    var bc = black ? '#1a1418' : c, i;
+    for (i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(sz * 0.45, 0); g.quadraticCurveTo(sz * 0.8, i * sz * 0.35 - sz * 0.1, sz * 1.05, i * sz * 0.38); g.quadraticCurveTo(sz * 0.8, i * sz * 0.15, sz * 0.45, 0); g.closePath(); fillC(g, A(bc, 0.85)); }
+    ell(g, 0, 0, sz * 0.5, sz * 0.3); fillC(g, bc); if (C.m >= 1) strokeW(g, A(ln, 0.5), 0.8 * u);
+    ell(g, -sz * 0.05, sz * 0.3, sz * 0.12, sz * 0.06, 0.6); fillC(g, A(bc, 0.85));
+    circ(g, -sz * 0.3, -sz * 0.06, sz * 0.07); fillC(g, black ? '#c8c0b0' : '#2a1418');
+    if (!black && C.m >= 1) { ell(g, -sz * 0.05, -sz * 0.05, sz * 0.18, sz * 0.12); fillC(g, A('#f08040', 0.55)); }
+    g.restore();
+  }
+  function yukataPattern(C, g, B, o, kb) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx, nw = B.nw, ny = B.ny, rn = K.rng('yk' + (o.pat || '') + (o.c || '')), pat = o.pat || 'iris', mc = o.mc || '#f4f4f8', ln = pal(o.c || '#1e2a5a').ln;
+    var ex0 = cx + nw * 1.04, ey0 = ny - r * 0.07, ex1 = cx, ey1 = kb.cross, ex2 = cx - B.sw * 0.55, ey2 = B.bot;
+    function dseg(x, y, ax, ay, bx, by) { var vx = bx - ax, vy = by - ay, t = clamp(((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1), 0, 1), dx = x - (ax + vx * t), dy = y - (ay + vy * t); return Math.sqrt(dx * dx + dy * dy); }
+    var sz = r * (o.kid ? 0.085 : 0.1), stepY = r * (o.kid ? 0.27 : 0.32), stepX = r * (o.kid ? 0.3 : 0.34), row = 0, y, x;
+    g.save(); bodyPath(B, 0.05 * r, { y: ny + r * 0.04 })(g); g.clip();
+    for (y = ny + r * 0.02; y < B.bot + sz; y += stepY, row++) {
+      for (x = cx - B.sw * 1.25 + (row % 2) * stepX * 0.5; x < cx + B.sw * 1.3; x += stepX) {
+        var px = x + rn.jit(0, r * 0.05), py = y + rn.jit(0, r * 0.05), rot = rn.jit(0, 0.5);
+        if (Math.abs(px - cx) < nw * 1.4 && py < kb.cross + r * 0.05) continue;
+        if (dseg(px, py, ex0, ey0, ex1, ey1) < r * 0.08 || dseg(px, py, ex1, ey1, ex2, ey2) < r * 0.08 || dseg(px, py, cx - nw * 1.04, ey0, ex1 + r * 0.02, ey1) < r * 0.07) continue;
+        if (pat === 'goldfish') goldfishMotif(C, g, px, py, sz, rot + (rn() < 0.5 ? PI : 0), mc, ln, u, rn() < 0.28);
+        else irisMotif(C, g, px, py, sz, rot * 0.5, mc, ln, u);
+      }
+    }
+    if (pat === 'goldfish' && C.m >= 1) { g.strokeStyle = A(mc, 0.35); g.lineWidth = 1.1 * u; for (var k = 0; k < 7; k++) { var wx = cx + (rn() * 2 - 1) * B.sw, wy = ny + r * (0.3 + rn() * 0.9); if (Math.abs(wx - cx) < nw * 1.4 && wy < kb.cross) continue; g.beginPath(); g.arc(wx, wy, r * 0.04, PI * 1.1, PI * 1.9); g.stroke(); g.beginPath(); g.arc(wx + r * 0.03, wy + r * 0.02, r * 0.025, PI * 1.1, PI * 1.9); g.stroke(); } }
+    g.restore();
+  }
+  OUTFIT.yukata = { draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, c = o.c || '#1e2a5a';
+    var kb = kimonoBody(C, g, H, B, c, o.eri || c, o.c2 || '#e8e8f0', { tex: 'cotton', cross: o.kid ? 0.36 : 0.4 });
+    yukataPattern(C, g, B, o, kb);
+    // 再描一次衿边，盖住花纹的接缝
+    var oy = B.ny + r * (o.kid ? 0.98 : 1.06), oc = o.c3 || '#e8c030', op = pal(oc);
+    if (o.kid) {
+      // 儿童的兵儿带：柔软、起皱、渐变
+      piece(C, g, { f: function (g2) { var x0 = B.cx - B.bw + B.aw * 0.95, x1 = B.cx + B.bw - B.aw * 0.95; g2.beginPath(); g2.moveTo(x0, oy + r * 0.02); g2.quadraticCurveTo(B.cx, oy - r * 0.03, x1, oy + r * 0.02); g2.lineTo(x1, B.bot + 10); g2.lineTo(x0, B.bot + 10); g2.closePath(); }, fill: op.b,
+        sh: function (g2) { g2.fillStyle = K.lin(g2, 0, oy, 0, oy + r * 0.3, [A('#ffffff', 0.35), A(op.b, 0), A(op.s, 0.4)]); g2.fillRect(B.cx - r, oy - r * 0.1, r * 2, r * 0.5); if (C.m >= 1) for (var k = -5; k <= 5; k++) fold(g2, B.cx + k * r * 0.07, oy + r * 0.02, B.cx + k * r * 0.08 + r * 0.02, oy + r * 0.25, r * 0.01, r * 0.012, A(op.s, 0.6)); }, ln: op.ln, lw: 1.2 * u, ow: 2 * u });
+    } else obi(C, g, B, oc, oy, { cord: o.cord || '#c83a48' });
+  }, sprite: { legs: 'robe', front: 'cross' } };
+  OUTFIT.yukata.spr = function (C, g, S, o, cf, G) {
+    var r = S.r, rn = K.rng('yks'), i, mc = o.mc || '#f4f4f8';
+    for (i = 0; i < 9; i++) { var x = G.cx + (rn() * 2 - 1) * G.bw * 0.9, y = G.shY + r * (0.2 + rn() * 0.9); circ(g, x, y, r * 0.025); fillC(g, A(mc, 0.85)); }
+    g.fillStyle = o.c3 || '#e8c030'; g.fillRect(G.cx - G.bw * 0.95, G.hipY - r * 0.22, G.bw * 1.9, r * 0.14);
+  };
+  OUTFIT.suit_loose = { draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx, c2 = o.c2 || '#d8d0b8', rw = K.rng('loose'), i;
+    top(C, g, B, c2, { tex: 'shirt', sh: function (g2, p) { if (C.m >= 1) for (i = 0; i < 5; i++) { var fx = cx + (rw() * 2 - 1) * r * 0.15, fy = B.ny + r * (0.15 + rw() * 0.6); fold(g2, fx, fy, fx + r * 0.05, fy + r * 0.12, r * 0.008, r * 0.008, A(p.s, 0.6)); } } });
+    collarShirt(C, g, B, c2, { open: 1 });
+    if (o.tie !== 'none') tie(C, g, B, 'tie', o.c3 || '#6a3a2a', B.ny + r * 0.14, r * 0.6, { loose: 1 });
+    jacket(C, g, H, B, { c: o.c || '#6a5a44', tex: 'wool', lapel: 'notch', vy: 0.52, vx: 0.07, ox: 0.13, buttons: 0, pocket: 1, inf: 0.045, drape: 1, sh: function (g2, p) {
+      if (C.m < 1) return;
+      var rz = K.rng('wrinkle'), n = K.byModel(C.q, 6, 10, 14);
+      for (i = 0; i < n; i++) { var fx = cx + (rz() < 0.5 ? -1 : 1) * B.sw * (0.4 + rz() * 0.6), fy = B.ny + r * (0.3 + rz() * 0.9), a = rz() * 0.8 - 0.4; fold(g2, fx, fy, fx + Math.sin(a) * r * 0.14, fy + Math.cos(a) * r * 0.1, r * 0.012, r * 0.012, A(p.s, 0.65)); }
+      if (C.l >= 1) { ell(g2, cx + B.sw * 0.3, B.ny + r * 0.95, r * 0.08, r * 0.05, 0.3); fillC(g2, A(p.d, 0.18)); }
+    } });
+  }, sprite: { legs: 'pants', coat: 0.3, front: 'v' } };
+  OUTFIT.manager = { draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, c = o.c || '#1e2638', s;
+    top(C, g, B, o.c2 || '#ececec', { tex: 'shirt' });
+    collarShirt(C, g, B, o.c2 || '#ececec');
+    tie(C, g, B, 'tie', o.c3 || '#2a2440', undefined, r * 0.62, { stripe: o.stripe || '#8a7a50' });
+    var J = jacket(C, g, H, B, { c: c, tex: 'wool', lapel: 'wide', lapW: 0.16, vy: 0.5, vx: 0.05, ox: 0.06, double: 1, buttons: 3, btnC: o.btnC || '#b8a060', pocket: 1, pocketSq: o.pocketSq || '#ececec', inf: 0.04 });
+    // 驳头上的缎面细边
+    if (C.m >= 1) for (s = -1; s <= 1; s += 2) { P(g, ['M', B.nw + r * 0.02, B.ny - r * 0.07, 'L', r * 0.05, J.vy], B.cx, s); strokeW(g, A(o.btnC || '#b8a060', 0.45), 1.2 * u); }
+  }, sprite: { legs: 'pants', coat: 0.35, front: 'v' } };
+  OUTFIT.manager.spr = function (C, g, S, o, cf, G) { var r = S.r, i; for (i = 0; i < 3; i++) { circ(g, G.cx - r * 0.08, G.shY + r * (0.4 + i * 0.14), r * 0.022); fillC(g, '#c8b060'); circ(g, G.cx + r * 0.08, G.shY + r * (0.4 + i * 0.14), r * 0.022); fillC(g, '#c8b060'); } };
+  OUTFIT.blouse = { draw: function (C, g, H, B, o) {
+    var r = B.r, c = o.c || '#f6f4f0';
+    top(C, g, B, c, { tex: 'shirt', nl: { y: B.ny + r * 0.03 } });
+    if (C.m >= 1) placket(C, g, B, c, B.ny + r * 0.22, 4);
+    collarRound(C, g, B, c, {});
+    if (o.ribbon !== false) tie(C, g, B, 'bow', o.c3 || '#c8303a', B.ny + r * 0.04, undefined, { w: 0.09 });
+  }, sprite: { legs: 'skirt', legC: '#3a4a6a' } };
+
+  /* ---------- 配件 ---------- */
+  ACC.daisy = { slot: 'head', draw: function (C, g, H, B, o, cf, X, hd) {
+    var G = capG(H, hd), r = H.r, u = H.u * C.lw, s = o.side || 1, x = H.cx + s * (o.x || 0.62) * H.fw, y = G.hl + r * (o.y || 0.02), pr = r * 0.028 * (o.size || 1), i;
+    g.beginPath(); g.moveTo(x - s * r * 0.07, y + r * 0.03); g.lineTo(x + s * r * 0.04, y - r * 0.012); strokeW(g, '#5a5a60', 3.2 * u); g.beginPath(); g.moveTo(x - s * r * 0.07, y + r * 0.03); g.lineTo(x + s * r * 0.04, y - r * 0.012); strokeW(g, '#c8c8d0', 1.6 * u);
+    var cx = x - s * r * 0.045, cy = y + r * 0.02;
+    for (i = 0; i < 12; i++) { var a = i / 12 * PI * 2; ell(g, cx + Math.cos(a) * pr * 1.25, cy + Math.sin(a) * pr * 1.25, pr * 0.95, pr * 0.32, a); fillC(g, '#fbfbf6'); strokeW(g, '#8a8a80', 0.7 * u); }
+    circ(g, cx, cy, pr * 0.65); fillC(g, C.l >= 1 ? K.rad(g, cx - pr * 0.2, cy - pr * 0.2, 0, pr * 0.8, ['#fff2a0', '#e8b820', '#a07010']) : '#e8b820'); strokeW(g, '#8a6010', 0.8 * u);
+  } };
+  ACC.tie_pin = { slot: 'body', draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, y = B.ny + r * (o.y || 0.36), c = o.c || '#d8b048';
+    rrect(g, B.cx - r * 0.055, y - r * 0.008, r * 0.11, r * 0.016, r * 0.006); fillC(g, C.l >= 1 ? K.lin(g, 0, y - r * 0.01, 0, y + r * 0.01, ['#fff4c0', c, dk(c, 0.4)]) : c); strokeW(g, dk(c, 0.6), 0.9 * u);
+    circ(g, B.cx + r * 0.035, y, r * 0.011); fillC(g, '#3a7a4a'); strokeW(g, dk(c, 0.6), 0.8 * u);
+  } };
+  ACC.bald_spot = { slot: 'head', draw: function (C, g, H, B, o, cf, X, hd) {
+    var G = capG(H, hd), r = H.r, sp = H.sp, x = H.cx + (o.x || 0.2) * G.rx, y = G.top + G.ry * 0.2;
+    g.save(); ell(g, H.cx, G.cy, G.rx * 0.97, G.ry * 0.97); g.clip();
+    g.translate(x, y); g.scale(1, 0.5);
+    g.fillStyle = K.rad(g, 0, 0, 0, r * 0.12, [[0, A(sp.b, 0.85)], [0.5, A(sp.b, 0.55)], [1, A(sp.b, 0)]]); g.fillRect(-r * 0.13, -r * 0.13, r * 0.26, r * 0.26);
+    if (C.l >= 1) { ell(g, -r * 0.015, -r * 0.02, r * 0.035, r * 0.02); fillC(g, A('#ffffff', 0.22)); }
+    g.restore();
+  } };
+  ACC.cig_ear = { slot: 'head', draw: function (C, g, H, B, o) {
+    var r = H.r, u = H.u * C.lw, s = o.side || 1, x = H.cx + s * H.fw * 1.03, y = H.earY0 + r * 0.015;
+    g.save(); g.translate(x, y); g.rotate(s * -0.45); g.scale(s, 1);
+    rrect(g, -r * 0.12, -r * 0.011, r * 0.2, r * 0.022, r * 0.008); fillC(g, '#f6f2ea'); strokeW(g, '#7a7068', 1 * u);
+    rrect(g, r * 0.03, -r * 0.011, r * 0.05, r * 0.022, r * 0.004); fillC(g, '#d8a058'); strokeW(g, '#7a5020', 0.9 * u);
+    if (C.m >= 1) { g.fillStyle = A('#a87838', 0.6); for (var i = 0; i < 4; i++) g.fillRect(r * (0.037 + i * 0.011), -r * 0.004, r * 0.004, r * 0.004); }
+    g.restore();
+  } };
+  ACC.pen_pocket = { slot: 'body', draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, x = B.cx + B.sw * (o.x || 0.48), y = B.ny + r * (o.y || 0.42), c = o.c || '#2a3a5a';
+    rrect(g, x - r * 0.012, y - r * 0.1, r * 0.024, r * 0.1, r * 0.008); fillC(g, c); strokeW(g, pal(c).ln, 0.9 * u);
+    g.beginPath(); g.moveTo(x + r * 0.006, y - r * 0.09); g.lineTo(x + r * 0.006, y - r * 0.02); strokeW(g, '#d0d0d8', r * 0.007);
+    if (o.second) { rrect(g, x + r * 0.02, y - r * 0.085, r * 0.02, r * 0.085, r * 0.006); fillC(g, '#b02830'); strokeW(g, '#4a1010', 0.9 * u); }
+  } };
+  ACC.bag_strap = { slot: 'body', draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, s = o.side || -1, c = o.c || '#8a7a5a', p = pal(c), w = r * 0.05;
+    var x0 = B.cx + s * (B.nw + r * 0.12), y0 = B.ny - r * 0.04, x1 = B.cx - s * B.bw * 0.95, y1 = B.bot + 10;
+    var f = function (g2) { g2.beginPath(); g2.moveTo(x0 - w, y0); g2.quadraticCurveTo(lerp(x0, x1, 0.45) - w, lerp(y0, y1, 0.5), x1 - w, y1); g2.lineTo(x1 + w, y1); g2.quadraticCurveTo(lerp(x0, x1, 0.45) + w, lerp(y0, y1, 0.5), x0 + w, y0); g2.closePath(); };
+    piece(C, g, { f: f, fill: p.b, tex: C.t > 0 ? clothTex(p.b, 'canvas') : null, sh: function (g2) { g2.fillStyle = A(p.s, 0.35); g2.fillRect(0, 0, C.W, C.H); if (C.m >= 1) { g2.setLineDash([3 * u, 3 * u]); g2.beginPath(); g2.moveTo(x0 - w * 0.6, y0); g2.quadraticCurveTo(lerp(x0, x1, 0.45) - w * 0.6, lerp(y0, y1, 0.5), x1 - w * 0.6, y1); g2.moveTo(x0 + w * 0.6, y0); g2.quadraticCurveTo(lerp(x0, x1, 0.45) + w * 0.6, lerp(y0, y1, 0.5), x1 + w * 0.6, y1); strokeW(g2, A(p.l, 0.6), 0.9 * u); g2.setLineDash([]); } }, ln: p.ln, lw: 1.2 * u, ow: 2 * u });
+  } };
+  ACC.bag_strap.spr = function (C, g, S, o, cf, G) { var r = S.r, s = o.side || -1; g.beginPath(); g.moveTo(G.cx + s * G.bw * 0.6, G.shY); g.lineTo(G.cx - s * G.bw, G.hipY); strokeW(g, '#5a4a30', r * 0.07); strokeW(g, o.c || '#8a7a5a', r * 0.045); };
+  ACC.armband = { slot: 'body', draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, s = o.side || 1, c = o.c || '#c8302c', y = B.shY + r * (o.y || 0.42), xa = B.cx + s * (B.sw + r * 0.025), xb = B.cx + s * (B.sw - B.aw * 0.9), h = r * 0.13;
+    var f = function (g2) { g2.beginPath(); g2.moveTo(xb, y - r * 0.01); g2.quadraticCurveTo(lerp(xa, xb, 0.5), y + r * 0.035, xa, y + r * 0.01); g2.lineTo(xa + s * r * 0.004, y + h + r * 0.012); g2.quadraticCurveTo(lerp(xa, xb, 0.5), y + h + r * 0.04, xb - s * r * 0.004, y + h - r * 0.01); g2.closePath(); };
+    var p = pal(c);
+    piece(C, g, { f: f, fill: p.b, sh: function (g2) { g2.fillStyle = K.lin(g2, xb, 0, xa, 0, [A(p.l, 0.3), A(p.d, 0.5)]); g2.fillRect(Math.min(xa, xb) - r * 0.05, y - r * 0.05, Math.abs(xa - xb) + r * 0.1, h + r * 0.1); }, ln: p.ln, lw: 1.2 * u, ow: 2 * u });
+    var tx = lerp(xa, xb, 0.52), ty = y + h * 0.52 + r * 0.012;
+    K.text(g, o.text || '報道', tx, ty, Math.round(r * 0.062), '#fbf6ec', { weight: 'bold', font: '"Noto Sans CJK SC","Noto Sans CJK JP","Hiragino Sans","Microsoft YaHei",sans-serif' });
+  } };
+  ACC.armband.spr = function (C, g, S, o, cf, G) { var r = S.r, s = o.side || 1; g.fillStyle = o.c || '#c8302c'; g.fillRect(G.cx + s * G.bw * 1.0 - (s > 0 ? 0 : r * 0.2), G.shY + r * 0.15, r * 0.2, r * 0.09); };
+  // 轮椅：画在身体之后，只露出推把、靠背和两侧的大轮
+  ACC.wheelchair = { slot: 'back', draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx, s, mc = o.c || '#9aa0a8', bc = o.c2 || '#2a2a30', mp = pal(mc), i;
+    // 靠背布
+    var bt = B.shY - r * 0.12, bx = B.sw + r * 0.12;
+    piece(C, g, { f: function (g2) { g2.beginPath(); g2.moveTo(cx - bx, bt); g2.quadraticCurveTo(cx, bt + r * 0.06, cx + bx, bt); g2.lineTo(cx + bx, B.bot + 10); g2.lineTo(cx - bx, B.bot + 10); g2.closePath(); }, fill: bc,
+      sh: function (g2) { g2.fillStyle = K.lin(g2, 0, bt, 0, bt + r * 0.5, [A('#ffffff', 0.08), A('#000', 0.3)]); g2.fillRect(cx - bx, bt, bx * 2, r); }, ln: pal(bc).ln, lw: 1.2 * u, ow: 2 * u });
+    for (s = -1; s <= 1; s += 2) {
+      var px = cx + s * bx, top = bt - r * 0.06;
+      // 大轮（只露出上缘的一段）
+      var wx = cx + s * (B.bw + r * 0.12), wy = B.bot + r * 0.35, wr = r * 0.62;
+      g.save(); g.beginPath(); g.rect(Math.min(wx, cx + s * B.bw * 0.7) - r, B.ny, r * 2, B.bot); g.clip();
+      circ(g, wx, wy, wr); strokeW(g, '#141418', r * 0.05); circ(g, wx, wy, wr); strokeW(g, '#3a3a42', r * 0.028);
+      circ(g, wx, wy, wr * 0.88); strokeW(g, C.l >= 1 ? K.lin(g, wx - wr, 0, wx + wr, 0, ['#e8ecf0', mc, dk(mc, 0.4)]) : mc, r * 0.014);
+      if (C.m >= 1) { g.strokeStyle = A('#c8ccd4', 0.6); g.lineWidth = 0.9 * u; for (i = 0; i < 12; i++) { var a = i / 12 * PI * 2; g.beginPath(); g.moveTo(wx, wy); g.lineTo(wx + Math.cos(a) * wr * 0.86, wy + Math.sin(a) * wr * 0.86); g.stroke(); } }
+      g.restore();
+      // 推把立柱 + 向后弯的握把
+      var post = function (g2) { g2.beginPath(); g2.moveTo(px, B.bot + 10); g2.lineTo(px, top + r * 0.05); g2.quadraticCurveTo(px, top - r * 0.02, px + s * r * 0.08, top - r * 0.04); };
+      post(g); strokeW(g, mp.ln, r * 0.042); post(g); strokeW(g, C.l >= 1 ? K.lin(g, px - r * 0.02, 0, px + r * 0.02, 0, ['#f0f2f6', mc, dk(mc, 0.35)]) : mc, r * 0.03);
+      rrect(g, px + s * r * 0.05 - r * 0.05, top - r * 0.065, r * 0.1, r * 0.05, r * 0.02); fillC(g, '#1a1a1e'); strokeW(g, '#000000', 1 * u);
+    }
+  } };
+  ACC.wheelchair.spr = function (C, g, S, o, cf, G) {
+    var r = S.r, u = S.u * C.lw, s;
+    for (s = -1; s <= 1; s += 2) { var wx = G.cx + s * G.bw * 1.45, wy = G.hipY + r * 0.35; circ(g, wx, wy, r * 0.42); strokeW(g, '#141418', r * 0.07); circ(g, wx, wy, r * 0.42); strokeW(g, '#8a9098', r * 0.03); circ(g, wx, wy, r * 0.05); fillC(g, '#8a9098'); }
+    rrect(g, G.cx - G.bw * 1.2, G.hipY - r * 0.05, G.bw * 2.4, r * 0.45, r * 0.08); fillC(g, o.blanket || '#6a5a48'); strokeW(g, '#2a2018', 1 * u);
+    if (C.m >= 1) { g.strokeStyle = A('#e8dcc0', 0.5); g.lineWidth = 1 * u; for (s = 0; s < 3; s++) { g.beginPath(); g.moveTo(G.cx - G.bw * 1.1, G.hipY + r * (0.05 + s * 0.13)); g.lineTo(G.cx + G.bw * 1.1, G.hipY + r * (0.05 + s * 0.13)); g.stroke(); } }
+  };
+  // 络子（小袈裟）：挂在胸前的褐色方形布
+  ACC.rakusu = { slot: 'body', draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx + r * (o.x || 0.02), c = o.c || '#6a4a30', p = pal(c), i, s;
+    var y0 = B.ny + r * (o.y || 0.66), w = r * 0.25, h = r * 0.36;
+    for (s = -1; s <= 1; s += 2) { g.beginPath(); g.moveTo(cx + s * w * 0.82, y0 + r * 0.01); g.bezierCurveTo(cx + s * w * 0.95, y0 - r * 0.3, cx + s * (B.nw + r * 0.06), B.ny + r * 0.05, cx + s * (B.nw * 0.9), B.ny - r * 0.06); strokeW(g, p.ln, r * 0.04); g.beginPath(); g.moveTo(cx + s * w * 0.82, y0 + r * 0.01); g.bezierCurveTo(cx + s * w * 0.95, y0 - r * 0.3, cx + s * (B.nw + r * 0.06), B.ny + r * 0.05, cx + s * (B.nw * 0.9), B.ny - r * 0.06); strokeW(g, p.b, r * 0.026); }
+    // 左肩带上的环
+    var rx = cx + w * 0.9, ry = y0 - r * 0.16;
+    circ(g, rx, ry, r * 0.03); strokeW(g, '#4a3a20', r * 0.02); circ(g, rx, ry, r * 0.03); strokeW(g, C.l >= 1 ? K.lin(g, rx - r * 0.03, 0, rx + r * 0.03, 0, ['#e8d8a0', '#a08850']) : '#b8a060', r * 0.012);
+    var f = function (g2) { rrect(g2, cx - w, y0, w * 2, h, r * 0.01); };
+    piece(C, g, { f: f, fill: p.b, tex: C.t > 0 ? clothTex(p.b, 'tweed') : null, sh: function (g2) {
+      // 拼缝的田格（七条）
+      g2.strokeStyle = A(p.d, 0.8); g2.lineWidth = 1.2 * u;
+      for (i = 1; i < 7; i++) { var x = cx - w + i * w * 2 / 7; g2.beginPath(); g2.moveTo(x, y0 + r * 0.03); g2.lineTo(x, y0 + h - r * 0.02); g2.stroke(); }
+      for (i = 0; i < 7; i++) { var x2 = cx - w + i * w * 2 / 7, yy = y0 + h * (i % 2 ? 0.38 : 0.62); g2.beginPath(); g2.moveTo(x2, yy); g2.lineTo(x2 + w * 2 / 7, yy); g2.stroke(); }
+      g2.fillStyle = K.lin(g2, cx - w, 0, cx + w, 0, [A(p.l, 0.25), A(p.b, 0), A(p.d, 0.4)]); g2.fillRect(cx - w, y0, w * 2, h);
+      g2.fillStyle = A(p.d, 0.5); g2.fillRect(cx - w, y0, w * 2, r * 0.03);
+    }, ln: p.ln, lw: 1.3 * u, ow: 2.2 * u });
+  } };
+  ACC.rakusu.spr = function (C, g, S, o, cf, G) { var r = S.r; rrect(g, G.cx - r * 0.13, G.shY + r * 0.3, r * 0.26, r * 0.26, r * 0.02); fillC(g, o.c || '#6a4a30'); strokeW(g, '#2a1a10', 1 * S.u * C.lw); g.beginPath(); g.moveTo(G.cx - r * 0.11, G.shY + r * 0.3); g.lineTo(G.cx - r * 0.08, G.neckY); g.moveTo(G.cx + r * 0.11, G.shY + r * 0.3); g.lineTo(G.cx + r * 0.08, G.neckY); strokeW(g, o.c || '#6a4a30', r * 0.03); };
+  ACC.nameplate = { slot: 'body', draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, x = B.cx + B.sw * (o.x || -0.48), y = B.ny + r * (o.y || 0.42), w = r * 0.15, h = r * 0.04, c = o.c || '#c8a860';
+    rrect(g, x - w / 2, y - h / 2, w, h, r * 0.006); fillC(g, C.l >= 1 ? K.lin(g, 0, y - h / 2, 0, y + h / 2, ['#fff2c0', c, dk(c, 0.45)]) : c); strokeW(g, dk(c, 0.6), 1 * u);
+    if (C.m >= 1) { g.beginPath(); g.moveTo(x - w * 0.36, y); g.lineTo(x + w * 0.36, y); strokeW(g, A('#2a2010', 0.75), r * 0.01); }
+  } };
+  // 杜鹃的胸羽：浅灰白底、整齐的深色细横纹、喉部石板灰、下缘羽毛状
+  ACC.barred_bib = { slot: 'body', draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx, c = o.c || '#c4c2ba', p = pal(c), i, j, bot = B.ny + r * 0.78, w = B.nw * 2.7;
+    var f = function (g2) {
+      g2.beginPath(); g2.moveTo(cx - B.nw * 1.3, B.ny - r * 0.05); g2.quadraticCurveTo(cx - w, B.ny + r * 0.05, cx - w * 0.92, B.ny + r * 0.4);
+      var n = 9; for (i = 0; i <= n; i++) { var t = i / n, x = lerp(cx - w * 0.92, cx + w * 0.92, t), y = bot + (Math.abs(t - 0.5) * r * -0.3); if (i) g2.quadraticCurveTo(x - w * 0.92 / n, y + r * 0.07, x, y); else g2.lineTo(x, y); }
+      g2.quadraticCurveTo(cx + w, B.ny + r * 0.05, cx + B.nw * 1.3, B.ny - r * 0.05); g2.closePath();
+    };
+    piece(C, g, { f: f, fill: p.b, tex: C.t > 0 ? ['wood', { c1: K.shade(c, -0.06), c2: K.shade(c, 0.04), planks: 1, dir: 'h', seed: 17 }, 96] : null, sh: function (g2) {
+      g2.fillStyle = K.lin(g2, 0, B.ny - r * 0.05, 0, B.ny + r * 0.22, [A('#4a4c52', 0.95), A('#4a4c52', 0.6), A('#4a4c52', 0)]); g2.fillRect(cx - w, B.ny - r * 0.1, w * 2, r * 0.35);
+      var rb = K.rng('bib'), sp2 = r * 0.052;
+      for (j = 0; j < 14; j++) { var y = B.ny + r * 0.16 + j * sp2; if (y > bot + r * 0.05) break;
+        g2.beginPath(); for (i = 0; i <= 16; i++) { var x = cx - w + i * w / 8, yy = y + Math.sin(i * 0.9 + j * 1.3) * r * 0.0025 + Math.abs(x - cx) / w * r * 0.03; if (i) g2.lineTo(x, yy); else g2.moveTo(x, yy); }
+        strokeW(g2, A('#2a2a30', 0.55 + rb() * 0.2), r * (0.011 + rb() * 0.004)); }
+      g2.fillStyle = K.lin(g2, cx - w, 0, cx + w, 0, [A(p.l, C.l >= 1 ? 0.3 : 0.1), A(p.b, 0), A(p.d, 0.55)]); g2.fillRect(cx - w, B.ny - r * 0.1, w * 2, r);
+      g2.fillStyle = K.lin(g2, 0, B.ny, 0, B.ny + r * 0.08, [A('#000', 0.45), A('#000', 0)]); g2.fillRect(cx - w, B.ny - r * 0.1, w * 2, r * 0.18);
+    }, ln: '#1a1a1e', lw: 1.3 * u, ow: 2.2 * u });
+  } };
+  ACC.barred_bib.spr = function (C, g, S, o, cf, G) { var r = S.r, i; ell(g, G.cx, G.shY + r * 0.15, G.bw * 0.75, r * 0.32); fillC(g, o.c || '#9a9a98'); g.strokeStyle = '#2a2a30'; g.lineWidth = r * 0.02; for (i = 0; i < 4; i++) { g.beginPath(); g.moveTo(G.cx - G.bw * 0.5, G.shY + r * (0.0 + i * 0.1)); g.lineTo(G.cx + G.bw * 0.5, G.shY + r * (0.0 + i * 0.1)); g.stroke(); } };
+  ACC.pearl = { slot: 'face', draw: function (C, g, H, B, o) {
+    var r = H.r, u = H.u * C.lw, sides = o.side ? [o.side] : [-1, 1], i;
+    for (i = 0; i < sides.length; i++) { var s = sides[i], x = H.cx + s * H.fw * 1.0, y = H.earY1 + r * 0.012, pr = r * 0.016;
+      circ(g, x, y, pr); fillC(g, C.l >= 1 ? K.rad(g, x - pr * 0.35, y - pr * 0.35, 0, pr * 1.2, ['#ffffff', '#f0ece4', '#b8b0a8']) : '#f0ece4'); strokeW(g, '#8a8278', 0.9 * u);
+      if (C.l >= 1) { circ(g, x - pr * 0.35, y - pr * 0.35, pr * 0.25); fillC(g, '#ffffff'); } }
+  } };
+  // 医用黑色眼罩：圆角盾形 + 斜跨额头的细带（带子盖在头发上）
+  ACC.eyepatch_med = { slot: 'face', draw: function (C, g, H, B, o, cf, X, hd) {
+    var r = H.r, u = H.u * C.lw, s = o.side || -1, ex = H.cx + s * H.ex, ey = H.eyeY + r * 0.005, c = o.c || '#16161a', p = pal(c), G = capG(H, hd);
+    var w = H.ew * 0.78, h = H.eh * 0.95 + r * 0.04;
+    // 带子：从眼罩外上角斜向头顶，另一端从内下角绕到另一侧耳上
+    var strap = function (x0, y0, x1, y1, cx1, cy1) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx1, cy1, x1, y1); strokeW(g, '#000000', r * 0.02); g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx1, cy1, x1, y1); strokeW(g, '#2a2a30', r * 0.012); };
+    strap(ex + s * w * 0.7, ey - h * 0.55, H.cx + s * G.rx * 0.1, G.top + G.ry * 0.05, ex + s * w * 0.3, G.top + G.ry * 0.35);
+    strap(ex - s * w * 0.75, ey - h * 0.1, H.cx - s * H.fw * 1.02, H.earY0 - r * 0.02, H.cx - s * H.fw * 0.3, H.browY - r * 0.02);
+    var f = function (g2) { g2.beginPath(); g2.moveTo(ex - w, ey - h * 0.35); g2.bezierCurveTo(ex - w * 0.9, ey - h * 0.75, ex + w * 0.9, ey - h * 0.8, ex + w, ey - h * 0.3); g2.bezierCurveTo(ex + w * 1.08, ey + h * 0.35, ex + w * 0.4, ey + h * 0.72, ex, ey + h * 0.7); g2.bezierCurveTo(ex - w * 0.5, ey + h * 0.68, ex - w * 1.05, ey + h * 0.3, ex - w, ey - h * 0.35); g2.closePath(); };
+    piece(C, g, { f: f, fill: p.b, sh: function (g2) {
+      if (C.l >= 1) { g2.fillStyle = K.rad(g2, ex - w * 0.3, ey - h * 0.35, 0, w * 1.3, [A('#6a6a78', 0.55), A(c, 0), A('#000000', 0.4)]); g2.fillRect(ex - w * 1.2, ey - h, w * 2.4, h * 2); }
+      if (C.m >= 1) { g2.save(); g2.translate(ex, ey); g2.scale(0.84, 0.84); g2.translate(-ex, -ey); f(g2); g2.restore(); g2.setLineDash([2 * u, 2 * u]); strokeW(g2, A('#5a5a66', 0.8), 0.9 * u); g2.setLineDash([]); }
+    }, ln: '#000000', lw: 1.3 * u, ow: 2 * u });
+  } };
+  // 剃光的头皮：盖住发盖，填皮肤色 + 青色发根 + 体积光
+  ACC.scalp = { slot: 'head', draw: function (C, g, H, B, o, cf, X, hd) {
+    if (!hd || !hd.G || !hd.hs || hd.hs.none) return;
+    var G = hd.G, r = H.r, cx = H.cx, sp = H.sp, st = o.c || '#56647a', f = capShape(H, G, hd.hs), i, s, u = H.u * C.lw;
+    g.save(); f(g); g.clip();
+    g.fillStyle = sp.b; g.fillRect(cx - G.rx * 1.3, G.top - r * 0.1, G.rx * 2.6, G.ry * 2.4);
+    g.fillStyle = K.lin(g, 0, G.top, 0, G.hl + r * 0.03, [[0, A(st, 0.3)], [0.7, A(st, 0.2)], [1, A(st, 0)]]); g.fillRect(cx - G.rx * 1.3, G.top - r * 0.1, G.rx * 2.6, G.hl - G.top + r * 0.15);
+    for (s = -1; s <= 1; s += 2) { g.fillStyle = K.rad(g, cx + s * G.rx, H.eyeY - r * 0.08, 0, r * 0.22, [A(st, 0.28), A(st, 0)]); g.fillRect(cx + s * G.rx - r * 0.3, H.eyeY - r * 0.38, r * 0.6, r * 0.6); }
+    if (C.m >= 1) { var rb = K.rng('scalp'), nd = K.byModel(C.q, 60, 140, 260); g.fillStyle = A(st, 0.22); for (i = 0; i < nd; i++) { var bx = cx + (rb() * 2 - 1) * G.rx, by = G.top + rb() * (G.hl - G.top); g.fillRect(bx, by, 1.1 * u, 1.1 * u); } }
+    if (C.l >= 1) {
+      g.fillStyle = K.rad(g, cx + H.fw * 1.3, H.eyeY, r * 0.1, r * 0.95, [[0, A(sp.s, 0.75)], [0.6, A(sp.s, 0.3)], [1, A(sp.s, 0)]]); g.fillRect(cx - r, G.top - r * 0.2, r * 2.2, r * 1.2);
+      g.save(); g.translate(cx - G.rx * 0.3, G.top + G.ry * 0.25); g.rotate(-0.45); g.scale(1.6, 0.6);
+      g.fillStyle = K.rad(g, 0, 0, 0, r * 0.14, [[0, A('#ffffff', 0.45)], [0.5, A('#ffffff', 0.14)], [1, A('#ffffff', 0)]]); g.fillRect(-r * 0.15, -r * 0.15, r * 0.3, r * 0.3); g.restore();
+    } else { ell(g, cx + H.fw * 1.4, H.eyeY, H.fw * 0.7, r * 0.8); fillC(g, A(sp.s, 0.5)); }
+    g.restore();
+  } };
+  ACC.scalp_shine = ACC.scalp;
+  // 侧分盖顶的稀疏长发（画在头皮之上）
+  ACC.comb_strands = { slot: 'face', draw: function (C, g, H, B, o, cf, X, hd) {
+    var G = capG(H, hd), r = H.r, cx = H.cx, u = H.u * C.lw, ps = o.side || 1, hp = hairPal(o.c || cf.hair.color || '#7a7470'), rn = K.rng('comb' + cf._id), n = K.byModel(C.q, 5, 7, 9), i;
+    g.save(); ell(g, cx, G.cy, G.rx, G.ry); g.clip();
+    for (i = 0; i < n; i++) {
+      var t = i / (n - 1), x0 = cx + ps * G.rx * (0.97 - t * 0.05), y0 = G.top + G.ry * (0.7 - t * 0.36);
+      var x1 = cx - ps * G.rx * (0.3 + rn() * 0.45), y1 = G.top + G.ry * (0.1 + t * 0.24) + rn() * r * 0.02;
+      var mx = lerp(x0, x1, 0.5), my = Math.min(y0, y1) - r * (0.04 + t * 0.02), w = r * (0.011 + rn() * 0.008);
+      g.beginPath(); g.moveTo(x0, y0 + w); g.quadraticCurveTo(mx, my + w, x1, y1); g.quadraticCurveTo(mx, my - w, x0, y0 - w); g.closePath();
+      fillC(g, A(hp.b, 0.92)); strokeW(g, A(hp.ln, 0.55), 0.8 * u);
+      if (C.l >= 1) { g.beginPath(); g.moveTo(lerp(x0, mx, 0.3), lerp(y0, my, 0.3) - w * 0.3); g.quadraticCurveTo(mx, my - w * 0.3, lerp(mx, x1, 0.4), lerp(my, y1, 0.4)); strokeW(g, A(hp.h, 0.55), 0.8 * u); }
+    }
+    g.restore();
+    for (i = 0; i < 3; i++) { var sx = cx + ps * G.rx * (0.15 - i * 0.22), sy = G.top + G.ry * (0.1 + i * 0.04), ex2 = sx - ps * r * (0.07 + i * 0.02), ey2 = sy - r * (0.05 - i * 0.01);
+      g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx - ps * r * 0.03, sy - r * 0.06, ex2, ey2); strokeW(g, hp.ln, 1.8 * u); g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx - ps * r * 0.03, sy - r * 0.06, ex2, ey2); strokeW(g, hp.b, 0.9 * u); }
+  } };
+  ACC.shavings = { slot: 'body', draw: function (C, g, H, B, o) {
+    var r = B.r, u = B.u * C.lw, rn = K.rng('shv'), s = o.side || 1, i, n = K.byModel(C.q, 4, 6, 9);
+    for (i = 0; i < n; i++) {
+      var x = B.cx + s * (B.sw * (0.55 + rn() * 0.4)), y = B.shY + r * (0.05 + rn() * 0.7), sz = r * (0.018 + rn() * 0.02);
+      g.save(); g.translate(x, y); g.rotate(rn() * PI * 2);
+      g.beginPath(); g.moveTo(-sz, 0); g.bezierCurveTo(-sz, -sz * 0.9, sz * 0.8, -sz * 0.9, sz * 0.7, sz * 0.1); g.bezierCurveTo(sz * 0.6, sz * 0.6, -sz * 0.1, sz * 0.5, 0, sz * 0.05);
+      strokeW(g, '#9a7a48', sz * 0.38); g.beginPath(); g.moveTo(-sz, 0); g.bezierCurveTo(-sz, -sz * 0.9, sz * 0.8, -sz * 0.9, sz * 0.7, sz * 0.1); g.bezierCurveTo(sz * 0.6, sz * 0.6, -sz * 0.1, sz * 0.5, 0, sz * 0.05); strokeW(g, '#ead8b0', sz * 0.22);
+      g.restore();
+    }
+  } };
+  // 盖在刘海上的小物（创可贴 / 眉疤）
+  ACC.plaster = { slot: 'face', draw: function (C, g, H, B, o) {
+    var r = H.r, u = H.u * C.lw, s = o.side || 1, x = H.cx + s * H.ex * 1.0, y = H.browY - r * 0.01, w = r * 0.12, h = r * 0.045;
+    g.save(); g.translate(x, y); g.rotate(s * (o.rot || -0.32));
+    rrect(g, -w / 2, -h / 2, w, h, h * 0.45); fillC(g, '#f0d4b4'); strokeW(g, '#a88060', 1 * u);
+    rrect(g, -w * 0.18, -h * 0.36, w * 0.36, h * 0.72, h * 0.15); fillC(g, '#f8ece0'); strokeW(g, A('#a88060', 0.6), 0.8 * u);
+    if (C.m >= 1) { g.fillStyle = A('#a88060', 0.5); for (var i = -1; i <= 1; i += 2) for (var j = -1; j <= 1; j++) circ(g, i * w * 0.34, j * h * 0.22, r * 0.003), g.fill(); }
+    if (C.l >= 1) { g.fillStyle = A('#ffffff', 0.4); g.fillRect(-w * 0.4, -h * 0.4, w * 0.8, h * 0.15); }
+    g.restore();
+  } };
+  ACC.brow_scar = { slot: 'face', draw: function (C, g, H, B, o) {
+    var r = H.r, u = H.u * C.lw, s = o.side || 1, sp = H.sp, cx = H.cx, i;
+    var x0 = cx + s * H.ex * 0.82, y0 = H.browY - r * 0.06, x1 = cx + s * H.ex * 1.08, y1 = H.browY + r * 0.045;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); strokeW(g, A(sp.b, 0.95), 5 * u);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); strokeW(g, A(K.mix(sp.b, '#c87078', 0.55), 0.95), 2.6 * u);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); strokeW(g, A(sp.ln, 0.55), 1 * u);
+    if (C.m >= 1) for (i = 1; i < 4; i++) { var t = i / 4, xx = lerp(x0, x1, t), yy = lerp(y0, y1, t); g.beginPath(); g.moveTo(xx - r * 0.01, yy + r * 0.005); g.lineTo(xx + r * 0.01, yy - r * 0.005); strokeW(g, A(sp.ln, 0.4), 0.9 * u); }
+  } };
+
+  /* ---------- 脸部特征（MARKS） ---------- */
+  MARKS.jowls = { layer: 'under', noChibi: 1, draw: function (C, g, H, cf, sp, X, o) {
+    var r = H.r, u = H.u * C.lw, cx = H.cx, s;
+    g.save(); facePath(H)(g); g.clip();
+    for (s = -1; s <= 1; s += 2) {
+      var x0 = cx + s * H.fw * 0.62, y0 = H.noseY + r * 0.02, x1 = cx + s * H.fw * 0.58, y1 = H.C - r * 0.06;
+      if (C.l >= 1) { g.fillStyle = K.rad(g, cx + s * H.fw * 0.72, H.mouthY + r * 0.05, 0, r * 0.14, [A(sp.s, 0.45), A(sp.s, 0)]); g.fillRect(cx + s * H.fw * 0.72 - r * 0.15, H.mouthY - r * 0.1, r * 0.3, r * 0.3); }
+      g.beginPath(); g.moveTo(x0, y0); g.bezierCurveTo(x0 + s * r * 0.03, lerp(y0, y1, 0.4), x1 + s * r * 0.04, lerp(y0, y1, 0.8), x1 - s * r * 0.01, y1); strokeW(g, A(sp.ln, 0.35), 1.2 * u);
+      g.beginPath(); g.moveTo(cx + s * mouthW(H, cf) * 0.75, H.mouthY + r * 0.02); g.quadraticCurveTo(cx + s * mouthW(H, cf) * 0.9, H.mouthY + r * 0.06, cx + s * mouthW(H, cf) * 0.85, H.mouthY + r * 0.1); strokeW(g, A(sp.ln, 0.28), 1 * u);
+    }
+    g.restore();
+    g.beginPath(); g.moveTo(cx - H.fw * 0.3, H.C + r * 0.012); g.quadraticCurveTo(cx, H.C + r * 0.035, cx + H.fw * 0.3, H.C + r * 0.012); strokeW(g, A(sp.ln, 0.3), 1 * u);
+  } };
+  MARKS.frown_lines = { layer: 'under', noChibi: 1, draw: function (C, g, H, cf, sp, X, o) {
+    var r = H.r, u = H.u * C.lw, cx = H.cx, s;
+    for (s = -1; s <= 1; s += 2) { g.beginPath(); g.moveTo(cx + s * r * 0.018, H.browY - r * 0.035); g.quadraticCurveTo(cx + s * r * 0.012, H.browY + r * 0.0, cx + s * r * 0.02, H.browY + r * 0.035); strokeW(g, A(sp.ln, 0.4), 1.2 * u); }
+    g.beginPath(); g.moveTo(cx - H.fw * 0.35, H.browY - r * 0.07); g.quadraticCurveTo(cx, H.browY - r * 0.09, cx + H.fw * 0.35, H.browY - r * 0.07); strokeW(g, A(sp.ln, 0.22), 1 * u);
+    for (s = -1; s <= 1; s += 2) { g.beginPath(); g.moveTo(cx + s * r * 0.075, H.noseY - r * 0.01); g.quadraticCurveTo(cx + s * mouthW(H, cf) * 1.05, H.mouthY - r * 0.04, cx + s * mouthW(H, cf) * 1.05, H.mouthY + r * 0.03); strokeW(g, A(sp.ln, 0.35), 1.2 * u); }
+  } };
+  MARKS.lipstick = { layer: 'under', draw: function (C, g, H, cf, sp, X, o) {
+    var r = H.r, cx = H.cx, w = mouthW(H, cf) * (H.chibi ? 0.55 : 0.62), y = H.mouthY + r * 0.004, c = o.c || '#a8283a';
+    g.beginPath(); g.moveTo(cx - w, y); g.bezierCurveTo(cx - w * 0.5, y - r * 0.016, cx - w * 0.15, y - r * 0.02, cx, y - r * 0.012); g.bezierCurveTo(cx + w * 0.15, y - r * 0.02, cx + w * 0.5, y - r * 0.016, cx + w, y);
+    g.bezierCurveTo(cx + w * 0.5, y + r * 0.024, cx - w * 0.5, y + r * 0.024, cx - w, y); g.closePath(); fillC(g, A(c, 0.8));
+    if (C.l >= 1) { ell(g, cx - w * 0.15, y + r * 0.011, w * 0.25, r * 0.004); fillC(g, A('#ffffff', 0.35)); }
+  } };
+
+  /* ---------- 道具 ---------- */
+  // 大扳手（斜扛向肩头）+ 卷起袖子的前臂上的旧纹身
+  PROP.wrench = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || 1, gx = B.cx + sd * B.sw * 0.42, gy = B.ny + r * 0.82, tilt = sd * 0.4, mc = o.c || '#9aa0a6', mp = pal(mc);
+    var Lt = r * 0.66, Lb = r * 0.3, w = r * 0.034, hr = r * 0.11, rs = K.rng('rust');
+    var metal = function (g2, x0, x1) { return C.l >= 1 ? K.lin(g2, x0, 0, x1, 0, ['#f2f4f6', mc, dk(mc, 0.5)]) : mc; };
+    g.save(); g.translate(gx, gy); g.rotate(tilt);
+    piece(C, g, { f: function (g2) { g2.beginPath(); g2.moveTo(-w, Lb); g2.lineTo(-w * 1.3, -Lt); g2.lineTo(w * 1.3, -Lt); g2.lineTo(w, Lb); g2.closePath(); }, fill: metal(g, -w, w),
+      sh: function (g2) { g2.beginPath(); g2.moveTo(0, Lb - r * 0.05); g2.lineTo(0, -Lt + r * 0.05); strokeW(g2, A(mp.d, 0.45), r * 0.012); if (C.m >= 1) for (var i = 0; i < 6; i++) { ell(g2, (rs() - 0.5) * w * 1.5, -Lt + rs() * (Lt + Lb), r * 0.012, r * 0.008, rs()); fillC(g2, A('#6a3a1a', 0.35)); } }, ln: mp.ln, lw: 1.2 * u, ow: 2 * u });
+    // 开口端
+    g.save(); g.translate(0, -Lt - hr * 0.5); g.rotate(-sd * 0.3);
+    var jw = hr * 0.42;
+    var head = function (g2) { g2.beginPath(); g2.moveTo(-jw, -hr * 0.95); g2.lineTo(-jw, -hr * 0.12); g2.arc(0, -hr * 0.12, jw, PI, 0, true); g2.lineTo(jw, -hr * 0.95); g2.lineTo(jw + hr * 0.2, -hr * 1.02); g2.lineTo(hr * 0.68, -hr * 0.74);
+      g2.arc(0, 0, hr, -PI / 2 + 0.75, PI * 1.5 - 0.75, false); g2.lineTo(-jw - hr * 0.2, -hr * 1.02); g2.closePath(); };
+    piece(C, g, { f: head, fill: metal(g, -hr, hr), sh: function (g2) { if (C.l >= 1) { g2.beginPath(); g2.arc(0, 0, hr * 0.78, PI * 0.15, PI * 0.85); strokeW(g2, A('#ffffff', 0.3), r * 0.01); } }, ln: mp.ln, lw: 1.2 * u, ow: 2 * u });
+    g.restore();
+    // 梅花端
+    circ(g, 0, Lb + hr * 0.45, hr * 0.62); fillC(g, metal(g, -hr * 0.6, hr * 0.6)); strokeW(g, mp.ln, 1.2 * u);
+    circ(g, 0, Lb + hr * 0.45, hr * 0.32); fillC(g, '#2a2a2e'); strokeW(g, mp.ln, 1 * u);
+    g.restore();
+    var wp = [gx + Math.cos(tilt) * sd * r * 0.16, gy + Math.sin(tilt) * sd * r * 0.16];
+    skinForearm(C, g, H, B, B.cx + sd * B.sw * 1.0, wp[0], wp[1] + r * 0.02, { sleeve: cf._sleeveC, roll: 0.3, marks: function (g2, Ag) {
+      if (o.tattoo === false) return;
+      var tc = '#3a5868', p0 = Ag.at(0.78, -1.2), p1 = Ag.at(0.78, 1.2), q0 = Ag.at(0.86, -1.2), q1 = Ag.at(0.86, 1.2);
+      g2.beginPath(); g2.moveTo(p0[0], p0[1]); g2.lineTo(p1[0], p1[1]); g2.moveTo(q0[0], q0[1]); g2.lineTo(q1[0], q1[1]); strokeW(g2, A(tc, 0.55), r * 0.008);
+      for (var k = 0; k < 5; k++) { var a = Ag.at(0.79 + k * 0.012, -0.9 + k * 0.4), b = Ag.at(0.85 - k * 0.012, -0.7 + k * 0.4); g2.beginPath(); g2.moveTo(a[0], a[1]); g2.lineTo(b[0], b[1]); strokeW(g2, A(tc, 0.4), r * 0.005); }
+      var m = Ag.at(0.66, 0.1); g2.save(); g2.translate(m[0], m[1]); g2.rotate(Ag.ang); g2.strokeStyle = A(tc, 0.5); g2.lineWidth = r * 0.007;
+      g2.beginPath(); g2.moveTo(0, -r * 0.035); g2.lineTo(0, r * 0.03); g2.moveTo(-r * 0.02, -r * 0.02); g2.lineTo(r * 0.02, -r * 0.02); g2.moveTo(-r * 0.03, r * 0.01); g2.quadraticCurveTo(0, r * 0.05, r * 0.03, r * 0.01); g2.stroke(); circ(g2, 0, -r * 0.042, r * 0.008); g2.stroke(); g2.restore();
+    } });
+    gripHand(C, g, H, B, gx, gy, tilt, sd, 0.78, H.sp.b, hopt(o, cf));
+  };
+  // 一串旧钥匙：戴白手套的手捏着钥匙圈，钥匙垂在手前
+  PROP.keys = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || 1, x = B.cx + sd * B.sw * 0.42, y = B.ny + r * 0.56, i, kc = o.c || '#8a7a58', k = 0.82, s = r * 0.19 * k;
+    forearm(C, g, B, B.cx + sd * B.sw * 0.95, x + sd * r * 0.02, y + r * 0.22, cf._sleeveC, cf._cuffC);
+    hand(C, g, H, x, y + r * 0.2, -sd * 0.08, k, 'hold', o.glove || cf._gloveC || H.sp.b, sd, hopt(o, cf));
+    var rx = x - sd * s * 0.62, ry = y + r * 0.2 - s * 1.3, rr = r * 0.055;
+    circ(g, rx, ry, rr); strokeW(g, '#2a2620', r * 0.017); circ(g, rx, ry, rr); strokeW(g, C.l >= 1 ? K.lin(g, rx - rr, 0, rx + rr, 0, ['#f0e8d0', '#a89870', '#5a4c30']) : '#a89870', r * 0.009);
+    for (i = 0; i < 6; i++) {
+      var a = PI * 0.5 + (i - 2.5) * 0.36, kx = rx + Math.cos(a) * rr, ky = ry + Math.sin(a) * rr;
+      var rot = (i - 2.5) * 0.11 + sd * 0.04, len = r * (0.17 + ((i * 7) % 3) * 0.035), c2 = i % 2 ? kc : K.mix(kc, '#5a5a60', 0.55), p = pal(c2);
+      g.save(); g.translate(kx, ky); g.rotate(rot);
+      ell(g, 0, r * 0.028, r * 0.02, r * 0.026); strokeW(g, p.ln, r * 0.017); ell(g, 0, r * 0.028, r * 0.02, r * 0.026); strokeW(g, p.b, r * 0.009);
+      rrect(g, -r * 0.0085, r * 0.052, r * 0.017, len, r * 0.004); fillC(g, C.l >= 1 ? K.lin(g, -r * 0.01, 0, r * 0.01, 0, [p.l, p.b, p.s]) : p.b); strokeW(g, p.ln, 0.9 * u);
+      var by = r * 0.052 + len;
+      P(g, ['M', r * 0.008, by - r * 0.055, 'L', r * 0.038, by - r * 0.055, 'L', r * 0.038, by - r * 0.035, 'L', r * 0.026, by - r * 0.035, 'L', r * 0.026, by - r * 0.02, 'L', r * 0.038, by - r * 0.02, 'L', r * 0.038, by, 'L', r * 0.008, by, 'Z'], 0, i % 2 ? 1 : -1); fillC(g, p.b); strokeW(g, p.ln, 0.9 * u);
+      g.restore();
+    }
+  };
+  // 文件夹（贴在胸前）
+  PROP.folder = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || 1, x = B.cx + sd * B.sw * 0.38, y = B.ny + r * 0.78, c = o.c || '#5a6a5a', p = pal(c), i;
+    forearm(C, g, B, B.cx + sd * B.sw * 0.98, x + sd * r * 0.05, y + r * 0.24, cf._sleeveC, cf._cuffC);
+    g.save(); g.translate(x, y); g.rotate(-sd * 0.12);
+    for (i = 0; i < 3; i++) { rrect(g, -r * 0.17 + i * r * 0.012, -r * 0.27 - i * r * 0.012, r * 0.32, r * 0.1, r * 0.004); fillC(g, i === 1 ? '#f4eedc' : '#fbfaf4'); strokeW(g, '#8a8478', 0.9 * u); }
+    if (C.m >= 1) { g.strokeStyle = A('#5a6a8a', 0.5); g.lineWidth = 0.9 * u; for (i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-r * 0.13, -r * 0.27 + i * r * 0.02); g.lineTo(r * 0.1, -r * 0.27 + i * r * 0.02); g.stroke(); } }
+    piece(C, g, { f: function (g2) { g2.beginPath(); g2.moveTo(-r * 0.2, -r * 0.24); g2.lineTo(-r * 0.04, -r * 0.24); g2.lineTo(-r * 0.02, -r * 0.27); g2.lineTo(r * 0.08, -r * 0.27); g2.lineTo(r * 0.1, -r * 0.24); g2.lineTo(r * 0.2, -r * 0.24); g2.lineTo(r * 0.2, r * 0.26); g2.lineTo(-r * 0.2, r * 0.26); g2.closePath(); }, fill: p.b, tex: C.t > 0 ? ['paper', { c1: K.shade(c, -0.05), c2: c, seed: 4 }, 60] : null,
+      sh: function (g2) { g2.fillStyle = K.lin(g2, -r * 0.2, 0, r * 0.2, 0, [A(p.l, 0.3), A(p.b, 0), A(p.d, 0.3)]); g2.fillRect(-r * 0.25, -r * 0.3, r * 0.5, r * 0.6); }, ln: p.ln, lw: 1.2 * u, ow: 2 * u });
+    // 标签 + 绳扣
+    rrect(g, -r * 0.1, -r * 0.12, r * 0.2, r * 0.07, r * 0.005); fillC(g, '#f0ece0'); strokeW(g, p.ln, 0.9 * u);
+    if (C.m >= 1) { g.beginPath(); g.moveTo(-r * 0.07, -r * 0.085); g.lineTo(r * 0.05, -r * 0.085); strokeW(g, A('#2a2a2a', 0.6), r * 0.008); }
+    circ(g, 0, r * 0.12, r * 0.018); fillC(g, '#c8a868'); strokeW(g, '#5a4020', 0.9 * u);
+    g.beginPath(); g.moveTo(0, r * 0.12); g.bezierCurveTo(r * 0.06, r * 0.1, r * 0.05, r * 0.18, -r * 0.03, r * 0.22); strokeW(g, '#e8e0d0', r * 0.006);
+    g.restore();
+    hand(C, g, H, x - sd * r * 0.09, y + r * 0.22, sd * 0.05, 0.9, 'hold', o.glove || cf._gloveC || H.sp.b, sd, hopt(o, cf));
+  };
+  // 折起的判决书（黑手套）
+  PROP.verdict = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || 1, x = B.cx + sd * B.sw * 0.4, y = B.ny + r * 0.68, i;
+    forearm(C, g, B, B.cx + sd * B.sw * 0.95, x + sd * r * 0.02, y + r * 0.22, cf._sleeveC, cf._cuffC);
+    g.save(); g.translate(x, y - r * 0.1); g.rotate(sd * 0.16);
+    var w = r * 0.26, h = r * 0.36, pc = '#f2ecdc';
+    piece(C, g, { f: function (g2) { g2.beginPath(); g2.moveTo(-w / 2, -h / 2); g2.lineTo(w / 2, -h / 2 + r * 0.01); g2.lineTo(w / 2 + r * 0.01, h / 2); g2.lineTo(-w / 2, h / 2 - r * 0.01); g2.closePath(); }, fill: pc, tex: C.t > 0 ? ['paper', { c1: '#e8e0cc', c2: pc, seed: 9 }, 60] : null,
+      sh: function (g2) { g2.fillStyle = A('#8a8070', 0.28); g2.fillRect(-w / 2, -h / 6, w, r * 0.01); g2.fillRect(-w / 2, h / 6, w, r * 0.01); g2.fillStyle = K.lin(g2, -w / 2, 0, w / 2, 0, [A('#ffffff', 0.2), A('#000', 0.2)]); g2.fillRect(-w, -h, w * 2, h * 2); }, ln: '#5a5040', lw: 1.1 * u, ow: 1.8 * u });
+    // 竖排文字（虚线表示字行）：右起第一行粗黑的标题，后面是正文
+    if (C.m >= 1 && g.setLineDash) {
+      var rn = K.rng('verd');
+      for (i = 0; i < 6; i++) {
+        var cx2 = w / 2 - r * 0.035 - i * r * 0.036, y0 = -h / 2 + r * (i === 0 ? 0.04 : 0.03), y1 = i === 0 ? -h / 2 + r * 0.2 : h / 2 - r * (0.03 + (i === 5 ? 0.14 : rn() * 0.05));
+        g.setLineDash(i === 0 ? [r * 0.024, r * 0.01] : [r * (0.012 + rn() * 0.006), r * 0.006]);
+        g.beginPath(); g.moveTo(cx2, y0); g.lineTo(cx2, y1); strokeW(g, A('#1a1410', i === 0 ? 0.9 : 0.6), (i === 0 ? r * 0.016 : r * 0.008));
+      }
+      g.setLineDash([]);
+    }
+    rrect(g, -w / 2 + r * 0.03, h / 2 - r * 0.09, r * 0.06, r * 0.06, r * 0.006); fillC(g, A('#c02a20', 0.85)); if (C.m >= 1) { g.strokeStyle = A('#f2ecdc', 0.6); g.lineWidth = 0.8 * u; g.strokeRect(-w / 2 + r * 0.038, h / 2 - r * 0.082, r * 0.044, r * 0.044); }
+    g.restore();
+    hand(C, g, H, x - sd * r * 0.06, y + r * 0.2, sd * 0.1, 0.85, 'hold', o.glove || cf._gloveC || '#141216', sd, hopt(merge(o, { glove: o.glove || '#141216' }), cf));
+  };
+  // 银头手杖（+ 可选：另一只手臂上搭着的雨衣）
+  PROP.cane_silver = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || 1, x = B.cx + sd * B.sw * 0.6, wc = o.c || '#2a1a12', p = pal(wc), top = B.ny + r * 0.62, kr = r * 0.055;
+    if (o.drape) coatDrape(C, g, H, B, -sd, o.drape, cf);
+    piece(C, g, { f: function (g2) { g2.beginPath(); g2.moveTo(x - r * 0.02, B.bot + 10); g2.lineTo(x - r * 0.02, top); g2.lineTo(x + r * 0.02, top); g2.lineTo(x + r * 0.02, B.bot + 10); g2.closePath(); },
+      fill: p.b, sh: function (g2) { g2.fillStyle = K.lin(g2, x - r * 0.02, 0, x + r * 0.02, 0, [A(p.l, 0.6), A(p.b, 0), A(p.d, 0.6)]); g2.fillRect(x - r * 0.03, top, r * 0.06, r); }, ln: p.ln, lw: 1.2 * u, ow: 2 * u });
+    // 金色颈圈 + 银色圆头（刻纹）
+    rrect(g, x - r * 0.03, top - r * 0.01, r * 0.06, r * 0.03, r * 0.008); fillC(g, C.l >= 1 ? K.lin(g, x - r * 0.03, 0, x + r * 0.03, 0, ['#fff0b0', '#c8a040', '#7a5a18']) : '#c8a040'); strokeW(g, '#5a4010', 1 * u);
+    var ky = top - kr * 0.95;
+    piece(C, g, { f: function (g2) { ell(g2, x, ky, kr * 1.05, kr); }, fill: '#c8ccd4', sh: function (g2) {
+      g2.fillStyle = C.l >= 1 ? K.rad(g2, x - kr * 0.35, ky - kr * 0.4, 0, kr * 1.3, ['#ffffff', '#c8ccd4', '#5a5e68']) : '#b8bcc4'; g2.fillRect(x - kr * 1.2, ky - kr * 1.2, kr * 2.4, kr * 2.4);
+      if (C.m >= 1) { g2.strokeStyle = A('#4a4e58', 0.6); g2.lineWidth = 0.9 * u; for (var i = 0; i < 3; i++) { g2.beginPath(); g2.ellipse ? g2.ellipse(x, ky + kr * 0.25, kr * (0.95 - i * 0.2), kr * 0.3, 0, 0, PI) : g2.arc(x, ky, kr, 0, PI); g2.stroke(); } }
+    }, ln: '#3a3c44', lw: 1.2 * u, ow: 2 * u });
+    // 手握在圆头下方
+    var gy = top + r * 0.1;
+    forearm(C, g, B, x + sd * r * 0.4, x + sd * r * 0.15, gy + r * 0.02, cf._sleeveC, cf._cuffC);
+    hand(C, g, H, x + sd * r * 0.13, gy, -sd * PI / 2, 0.72, 'hold', o.glove || cf._gloveC || H.sp.b, -sd, hopt(o, cf));
+  };
+  // 搭在前臂上的雨衣：前臂斜着伸到腹前，雨衣对折挂在小臂上，两端垂到画面下缘
+  function coatDrape(C, g, H, B, sd, col, cf) {
+    var r = B.r, u = B.u * C.lw, c = col === true ? '#e8c030' : col, p = pal(c), i;
+    var x0 = B.cx + sd * B.sw * 1.0, wx = B.cx + sd * B.sw * 0.28, wy = B.ny + r * 0.86;
+    var Ag = armGeo(B, x0, wx, wy, r * 0.2, r * 0.105), up = sd;
+    forearm(C, g, B, x0, wx, wy, cf._sleeveC, cf._cuffC);
+    var t0 = 0.36, t1 = 0.86, pts = [], n = 8;
+    for (i = 0; i <= n; i++) { var q = Ag.at(lerp(t0, t1, i / n), up * 1.55); pts.push(q); }
+    var a = pts[0], e = pts[n];
+    var f = function (g2) {
+      g2.beginPath(); g2.moveTo(a[0], a[1]);
+      for (var j = 1; j <= n; j++) g2.lineTo(pts[j][0], pts[j][1]);
+      g2.quadraticCurveTo(e[0] - sd * r * 0.05, lerp(e[1], B.bot, 0.45), e[0] - sd * r * 0.02, B.bot + 10);
+      g2.lineTo(a[0] + sd * r * 0.1, B.bot + 10);
+      g2.quadraticCurveTo(a[0] + sd * r * 0.02, lerp(a[1], B.bot, 0.5), a[0], a[1]); g2.closePath();
+    };
+    piece(C, g, { f: f, fill: p.b, sh: function (g2) {
+      g2.fillStyle = K.lin(g2, 0, wy - r * 0.2, 0, B.bot, [A(p.l, 0.25), A(p.b, 0), A(p.d, 0.45)]); g2.fillRect(0, 0, C.W, C.H);
+      // 搭过手臂的折边（上缘一条更亮的卷边 + 下方的阴影）
+      g2.beginPath(); g2.moveTo(a[0], a[1]); for (var j = 1; j <= n; j++) g2.lineTo(pts[j][0], pts[j][1]); strokeW(g2, A(p.l, C.l >= 1 ? 0.55 : 0.3), r * 0.05);
+      g2.save(); g2.translate(0, r * 0.06); g2.beginPath(); g2.moveTo(a[0], a[1]); for (j = 1; j <= n; j++) g2.lineTo(pts[j][0], pts[j][1]); strokeW(g2, A(p.d, 0.4), r * 0.03); g2.restore();
+      if (C.m >= 1) for (j = 0; j < 5; j++) { var fx = lerp(a[0], e[0], 0.1 + j * 0.2), fy = lerp(a[1], e[1], 0.1 + j * 0.2) + r * 0.08; fold(g2, fx, fy, fx + (j % 2 ? 1 : -1) * r * 0.02, B.bot, r * 0.012, r * 0.016, A(p.s, 0.7)); }
+      vinylSheen(C, g2, B, p, 'drape', true);
+    }, ln: p.ln, lw: 1.2 * u, ow: 2 * u });
+    // 按扣与一截兜帽的边
+    for (i = 0; i < 2; i++) { var bx = lerp(a[0], e[0], 0.3 + i * 0.35), by = lerp(a[1], e[1], 0.3 + i * 0.35) + r * 0.22; circ(g, bx, by, r * 0.015); fillC(g, '#e0e0e8'); strokeW(g, '#4a4a50', 0.9 * u); }
+    hand(C, g, H, wx, wy, Ag.ang, 0.74, 'fist', cf._gloveC || H.sp.b, sd, { skin: !cf._gloveC, glove: !!cf._gloveC });
+  }
+  // 塞满剪报的厚剪贴簿（夹在腋下）
+  PROP.scrapbook = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || 1, x = B.cx + sd * B.sw * 0.66, y = B.ny + r * 0.92, c = o.c || '#5a3a2a', p = pal(c), i, rn = K.rng('scrap');
+    g.save(); g.translate(x, y); g.rotate(sd * 0.08);
+    var w = r * 0.42, h = r * 0.56, th = r * 0.09;
+    // 夹着的剪报
+    var cols = ['#f4ecd8', '#e8e0c8', '#fbf8f0', '#e0d8c0', '#f0c8a0', '#c8d8e8'];
+    for (i = 0; i < 7; i++) { var px = -w / 2 + rn() * w * 0.9, side = rn() < 0.6; g.save(); g.translate(side ? -sd * w * 0.48 : px, side ? -h / 2 + rn() * h : -h / 2); g.rotate(rn() * 0.5 - 0.25 + (side ? -sd * PI / 2 : 0)); rrect(g, -r * 0.04, -r * 0.05, r * 0.08 + rn() * r * 0.04, r * 0.06, r * 0.003); fillC(g, cols[i % cols.length]); strokeW(g, '#8a8270', 0.8 * u); g.restore(); }
+    // 书页厚度
+    rrect(g, -w / 2 - sd * th * 0.2, -h / 2 + th * 0.3, w, h, r * 0.02); fillC(g, '#ece4d0'); strokeW(g, '#7a7060', 1 * u);
+    if (C.m >= 1) { g.strokeStyle = A('#9a907a', 0.6); g.lineWidth = 0.8 * u; for (i = 0; i < 8; i++) { g.beginPath(); g.moveTo(-w / 2 - sd * th * 0.2 + r * 0.01, -h / 2 + th * 0.3 + h - r * 0.01 - i * r * 0.008); g.lineTo(w / 2 - sd * th * 0.2 - r * 0.01, -h / 2 + th * 0.3 + h - r * 0.01 - i * r * 0.008); g.stroke(); } }
+    piece(C, g, { f: function (g2) { rrect(g2, -w / 2, -h / 2, w, h, r * 0.02); }, fill: p.b, tex: C.t > 0 ? clothTex(p.b, 'tweed') : null, sh: function (g2) {
+      g2.fillStyle = K.lin(g2, -w / 2, 0, w / 2, 0, [A(p.l, 0.3), A(p.b, 0), A(p.d, 0.35)]); g2.fillRect(-w, -h, w * 2, h * 2);
+      g2.fillStyle = A(p.d, 0.5); g2.fillRect(sd > 0 ? -w / 2 : w / 2 - r * 0.06, -h / 2, r * 0.06, h);
+    }, ln: p.ln, lw: 1.2 * u, ow: 2 * u });
+    // 贴在封面上的标签与胶带
+    rrect(g, -r * 0.1, -h / 2 + r * 0.08, r * 0.2, r * 0.1, r * 0.006); fillC(g, '#f0e8d0'); strokeW(g, p.ln, 0.9 * u);
+    if (C.m >= 1) { g.beginPath(); g.moveTo(-r * 0.07, -h / 2 + r * 0.12); g.lineTo(r * 0.07, -h / 2 + r * 0.12); g.moveTo(-r * 0.07, -h / 2 + r * 0.15); g.lineTo(r * 0.03, -h / 2 + r * 0.15); strokeW(g, A('#2a2a2a', 0.6), r * 0.008); }
+    g.save(); g.rotate(-0.5); g.fillStyle = A('#e8e0b0', 0.7); g.fillRect(r * 0.02, -r * 0.03, r * 0.12, r * 0.035); g.restore();
+    g.restore();
+    // 前臂从下方绕过来，手压在封面上
+    var hx = x - sd * r * 0.02, hy = y + r * 0.02;
+    forearm(C, g, B, B.cx + sd * B.sw * 0.35, hx + sd * r * 0.06, hy + r * 0.12, cf._sleeveC, cf._cuffC);
+    hand(C, g, H, hx, hy + r * 0.1, sd * 0.75, 0.82, 'open', o.glove || cf._gloveC || H.sp.b, sd, hopt(o, cf));
+  };
+  // 载玻片 + 沾了墨水的指尖
+  PROP.slide = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || 1, x = B.cx + sd * B.sw * 0.4, y = B.ny + r * 0.62, ang = -sd * 0.18, k = 0.82, s = r * 0.19 * k;
+    forearm(C, g, B, B.cx + sd * B.sw * 0.95, x + sd * r * 0.03, y + r * 0.22, cf._sleeveC, cf._cuffC);
+    // 玻片在指尖之上
+    g.save(); g.translate(x, y + r * 0.2); g.rotate(ang); g.translate(-s * 0.55 * sd, -s * 1.55); g.rotate(-sd * 0.35);
+    var w = r * 0.24, h = r * 0.075;
+    rrect(g, -w / 2, -h, w, h, r * 0.004); fillC(g, A('#d8e8f0', 0.55)); strokeW(g, A('#5a7080', 0.9), 1 * u);
+    rrect(g, -w / 2, -h, w * 0.3, h, r * 0.003); fillC(g, '#f4f0e4'); strokeW(g, A('#5a7080', 0.6), 0.8 * u);
+    ell(g, w * 0.1, -h / 2, r * 0.03, r * 0.018, 0.2); fillC(g, A('#a8507a', 0.6));
+    if (C.l >= 1) { g.beginPath(); g.moveTo(-w * 0.1, -h * 0.85); g.lineTo(w * 0.4, -h * 0.85); strokeW(g, A('#ffffff', 0.8), 1.2 * u); }
+    g.restore();
+    hand(C, g, H, x, y + r * 0.2, ang, k, 'hold', o.glove || cf._gloveC || H.sp.b, sd, hopt(o, cf));
+    // 墨迹（食指指尖）
+    if (o.ink !== false) { g.save(); g.translate(x, y + r * 0.2); g.rotate(ang); g.scale(sd, 1); ell(g, -s * 0.47, -s * 1.38, s * 0.12, s * 0.09, 0.3); fillC(g, A('#1a2240', 0.7)); ell(g, -s * 0.4, -s * 1.25, s * 0.05, s * 0.04); fillC(g, A('#1a2240', 0.45)); g.restore(); }
+  };
+  // 念珠：缠在右手上，下面垂一圈和流苏；可选卷起的袖子与抓痕 / 绷带 / 左袖口的血迹
+  function beadRow(C, g, pts, br, c, u) {
+    var i, p = pal(c);
+    for (i = 0; i < pts.length; i += 2) { circ(g, pts[i], pts[i + 1], br); fillC(g, C.l >= 1 ? K.rad(g, pts[i] - br * 0.35, pts[i + 1] - br * 0.35, 0, br * 1.2, [p.l, p.b, p.d]) : p.b); strokeW(g, p.ln, 0.8 * u); }
+  }
+  PROP.juzu = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || -1, x = B.cx + sd * B.sw * 0.3, y = B.ny + r * 0.66, k = 0.86, s = r * 0.19 * k, bc = o.c || '#4a2c1c', br = r * 0.016, i, t;
+    if (o.left) {
+      // 另一只手垂在身前（只露袖口；o.blood 时袖口有暗红色的血迹）
+      var lx = B.cx - sd * B.sw * 0.5, ly = B.bot - r * 0.12;
+      forearm(C, g, B, B.cx - sd * B.sw * 1.0, lx, ly, cf._sleeveC, cf._cuffC);
+      if (o.blood) {
+        var bp = [lx - sd * r * 0.03, ly + r * 0.035];
+        g.save(); g.translate(bp[0], bp[1]); g.rotate(-sd * 0.5);
+        P(g, ['M', -r * 0.07, -r * 0.03, 'C', -r * 0.03, -r * 0.06, r * 0.05, -r * 0.05, r * 0.075, -r * 0.01, 'C', r * 0.08, r * 0.03, r * 0.03, r * 0.045, r * 0.01, r * 0.035, 'C', -r * 0.02, r * 0.06, -r * 0.06, r * 0.04, -r * 0.07, -r * 0.03, 'Z'], 0, 1);
+        fillC(g, A('#6a0a12', 0.92)); if (C.l >= 1) { ell(g, -r * 0.02, -r * 0.02, r * 0.03, r * 0.012); fillC(g, A('#c0303a', 0.45)); }
+        circ(g, r * 0.09, r * 0.035, r * 0.011); fillC(g, A('#4a080c', 0.8)); circ(g, r * 0.105, r * 0.065, r * 0.007); fillC(g, A('#4a080c', 0.7)); g.restore();
+      }
+      hand(C, g, H, lx, ly - r * 0.02, -sd * 0.25, 0.78, 'open', cf._gloveC || H.sp.b, -sd, { skin: true });
+    }
+    var wx = x, wy = y + r * 0.2;
+    if (o.roll || o.bandage) {
+      skinForearm(C, g, H, B, B.cx + sd * B.sw * 0.95, wx + sd * r * 0.02, wy + r * 0.02, { sleeve: o.sleeveC || cf._sleeveC, roll: o.roll === undefined ? 0.28 : o.roll, bandage: o.bandage ? [0.45, 0.88] : null, marks: o.bandage ? null : function (g2, Ag) {
+        // 三道平行的旧抓痕（o.fresh 时是新伤）
+        for (var j = 0; j < 3; j++) {
+          var a = Ag.at(0.44 + j * 0.075, -0.75), b = Ag.at(0.66 + j * 0.075, 0.7);
+          var mq = [lerp(a[0], b[0], 0.5) + Ag.ux * r * 0.008, lerp(a[1], b[1], 0.5) + Ag.uy * r * 0.008];
+          g2.beginPath(); g2.moveTo(a[0], a[1]); g2.quadraticCurveTo(mq[0], mq[1], b[0], b[1]); strokeW(g2, o.fresh ? A('#b0202a', 0.8) : A('#b8706a', 0.7), r * (o.fresh ? 0.013 : 0.012));
+          g2.beginPath(); g2.moveTo(a[0], a[1]); g2.quadraticCurveTo(mq[0], mq[1], b[0], b[1]); strokeW(g2, o.fresh ? A('#6a0a10', 0.7) : A('#f8e8e0', 0.75), r * 0.004);
+        }
+      } });
+    } else forearm(C, g, B, B.cx + sd * B.sw * 0.95, wx + sd * r * 0.02, wy + r * 0.02, cf._sleeveC, cf._cuffC);
+    // 后半圈（在手后面）
+    var hc = [wx + Math.sin(-sd * 0.1) * s * 0.9, wy - s * 0.85];
+    var loop = function (t0, t1) { var pts = [], n = 9; for (i = 0; i <= n; i++) { t = lerp(t0, t1, i / n); pts.push(hc[0] + Math.cos(t) * s * 0.78, hc[1] + Math.sin(t) * s * 0.28); } return pts; };
+    beadRow(C, g, loop(PI * 1.05, PI * 1.95), br * 0.85, K.shade(bc, -0.15), u);
+    hand(C, g, H, wx, wy, -sd * 0.1, k, 'hold', H.sp.b, sd, { skin: true });
+    beadRow(C, g, loop(0.05, PI * 0.95), br, bc, u);
+    // 垂下的一圈 + 母珠 + 流苏
+    var hy0 = hc[1] + s * 0.28, hx0 = hc[0] - sd * s * 0.5, hang = [], n2 = 12, dropY = r * 0.36;
+    for (i = 0; i <= n2; i++) { t = i / n2; hang.push(lerp(hx0, hc[0] + sd * s * 0.45, t) + Math.sin(t * PI) * sd * r * 0.03, hy0 + Math.sin(t * PI) * dropY); }
+    beadRow(C, g, hang, br, bc, u);
+    var mx = hang[12] + sd * r * 0.005, my = hang[13] + br * 1.4;
+    circ(g, mx, my, br * 1.7); fillC(g, C.l >= 1 ? K.rad(g, mx - br * 0.5, my - br * 0.5, 0, br * 2, ['#9a6a48', bc, '#1a0c06']) : bc); strokeW(g, '#1a0c06', 0.9 * u);
+    var tc = o.tassel || '#5a3a6a', tp = pal(tc);
+    piece(C, g, { f: function (g2) { g2.beginPath(); g2.moveTo(mx - br * 0.8, my + br * 1.6); g2.lineTo(mx + br * 0.8, my + br * 1.6); g2.lineTo(mx + br * 2.2, my + r * 0.16); g2.quadraticCurveTo(mx, my + r * 0.175, mx - br * 2.2, my + r * 0.16); g2.closePath(); }, fill: tp.b,
+      sh: function (g2) { g2.strokeStyle = A(tp.d, 0.7); g2.lineWidth = 0.8 * u; for (var j = -3; j <= 3; j++) { g2.beginPath(); g2.moveTo(mx + j * br * 0.25, my + br * 2); g2.lineTo(mx + j * br * 0.65, my + r * 0.165); g2.stroke(); } }, ln: tp.ln, lw: 1 * u, ow: 1.6 * u });
+    rrect(g, mx - br * 1.1, my + br * 1.4, br * 2.2, br * 1.2, br * 0.3); fillC(g, '#c8a860'); strokeW(g, '#5a4018', 0.8 * u);
+  };
+  // 小小的木雕鸟（+ 卷起的袖子上的旧疤）
+  PROP.carving = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || -1, x = B.cx + sd * B.sw * 0.36, y = B.ny + r * 0.7, k = 0.84, s = r * 0.19 * k, wc = o.c || '#caa070', wp = pal(wc);
+    var wx = x, wy = y + r * 0.2;
+    skinForearm(C, g, H, B, B.cx + sd * B.sw * 0.95, wx + sd * r * 0.02, wy + r * 0.02, { sleeve: cf._sleeveC, roll: 0.34, marks: function (g2, Ag) {
+      if (o.scar === false) return;
+      var a = Ag.at(0.62, 0.3), b = Ag.at(0.68, -0.15); g2.beginPath(); g2.moveTo(a[0], a[1]); g2.lineTo(b[0], b[1]); strokeW(g2, A('#f0d8cc', 0.9), r * 0.009); g2.beginPath(); g2.moveTo(a[0], a[1]); g2.lineTo(b[0], b[1]); strokeW(g2, A('#a06a60', 0.5), r * 0.003);
+    } });
+    // 鸟：在指尖上方（身体 + 尾 + 头 + 小喙；刀削的面）
+    var bx = wx + sd * s * 0.05, by = wy - s * 1.85;
+    g.save(); g.translate(bx, by); g.scale(sd, 1);
+    var bird = function (g2) { g2.beginPath(); g2.moveTo(-r * 0.09, -r * 0.03); g2.bezierCurveTo(-r * 0.08, -r * 0.08, -r * 0.03, -r * 0.09, -r * 0.01, -r * 0.06); g2.bezierCurveTo(r * 0.03, -r * 0.07, r * 0.07, -r * 0.03, r * 0.16, -r * 0.06);
+      g2.lineTo(r * 0.14, -r * 0.01); g2.bezierCurveTo(r * 0.08, r * 0.04, -r * 0.02, r * 0.05, -r * 0.07, r * 0.01); g2.closePath(); };
+    piece(C, g, { f: bird, fill: wp.b, tex: C.t > 0 ? ['wood', { c1: K.shade(wc, -0.12), c2: K.shade(wc, 0.08), planks: 1, seed: 11 }, 64] : null, sh: function (g2) {
+      g2.fillStyle = A(wp.s, 0.55); g2.beginPath(); g2.moveTo(-r * 0.05, r * 0.0); g2.lineTo(r * 0.1, -r * 0.03); g2.lineTo(r * 0.1, r * 0.04); g2.lineTo(-r * 0.05, r * 0.04); g2.fill();
+      if (C.m >= 1) { g2.strokeStyle = A(wp.d, 0.55); g2.lineWidth = 0.9 * u; g2.beginPath(); g2.moveTo(-r * 0.01, -r * 0.05); g2.lineTo(r * 0.04, r * 0.02); g2.moveTo(r * 0.03, -r * 0.05); g2.lineTo(r * 0.07, r * 0.0); g2.stroke(); }
+    }, ln: wp.ln, lw: 1.1 * u, ow: 1.8 * u });
+    P(g, ['M', -r * 0.09, -r * 0.045, 'L', -r * 0.13, -r * 0.035, 'L', -r * 0.09, -r * 0.025, 'Z'], 0, 1); fillC(g, K.shade(wc, -0.2)); strokeW(g, wp.ln, 0.9 * u);
+    circ(g, -r * 0.06, -r * 0.055, r * 0.006); fillC(g, '#2a1a10');
+    // 一片卷曲的木屑
+    g.beginPath(); g.arc(r * 0.06, r * 0.07, r * 0.025, 0.3, PI * 1.7); strokeW(g, '#e2c890', r * 0.01);
+    g.restore();
+    hand(C, g, H, wx, wy, sd * 0.08, k, 'hold', H.sp.b, sd, { skin: true });
+  };
+  // 团扇
+  PROP.uchiwa = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || 1, x = B.cx + sd * B.sw * 0.48, y = B.ny + r * 0.66, rot = sd * (o.rot || 0.3), fc = o.c || '#f4f2ea', mc = o.c2 || '#2a3a7a', fr = r * (o.size || 0.17), i;
+    forearm(C, g, B, B.cx + sd * B.sw * 0.98, x + sd * r * 0.02, y + r * 0.24, cf._sleeveC, cf._cuffC);
+    g.save(); g.translate(x, y + r * 0.08); g.rotate(rot);
+    rrect(g, -r * 0.012, -r * 0.02, r * 0.024, r * 0.18, r * 0.008); fillC(g, '#b88a50'); strokeW(g, '#5a3a18', 1 * u);
+    var cy = -r * 0.02 - fr * 0.95;
+    piece(C, g, { f: function (g2) { ell(g2, 0, cy, fr * 1.02, fr * 0.95); }, fill: fc, tex: C.t > 0 ? ['paper', { c1: K.shade(fc, -0.05), c2: fc, seed: 13 }, 60] : null, sh: function (g2) {
+      if (C.m >= 1) { g2.strokeStyle = A(pal(fc).s, 0.5); g2.lineWidth = 0.8 * u; for (i = 0; i < 18; i++) { var a = -PI / 2 + (i - 8.5) * 0.17; g2.beginPath(); g2.moveTo(0, -r * 0.02); g2.lineTo(Math.cos(a) * fr * 2, -r * 0.02 + Math.sin(a) * fr * 2); g2.stroke(); } }
+      if (o.pat === 'goldfish') { goldfishMotif(C, g2, -fr * 0.2, cy - fr * 0.15, fr * 0.38, 0.3, mc, '#3a1010', u, false); goldfishMotif(C, g2, fr * 0.35, cy + fr * 0.3, fr * 0.3, PI - 0.3, '#1a1418', '#000', u, true); }
+      else if (o.pat === 'iris') { irisMotif(C, g2, fr * 0.1, cy - fr * 0.1, fr * 0.6, 0.15, mc, '#101830', u); }
+      else { g2.strokeStyle = A(mc, 0.85); g2.lineWidth = r * 0.012; for (i = 0; i < 3; i++) { g2.beginPath(); g2.arc(-fr * 0.3 + i * fr * 0.3, cy + fr * 0.55, fr * 0.3, PI * 1.15, PI * 1.85); g2.stroke(); } }
+      g2.fillStyle = K.lin(g2, -fr, 0, fr, 0, [A('#ffffff', 0.2), A('#000000', 0.15)]); g2.fillRect(-fr * 1.2, cy - fr * 1.2, fr * 2.4, fr * 2.4);
+    }, ln: pal(o.rim || '#3a4a6a').ln, lw: 1.2 * u, ow: 2 * u });
+    ell(g, 0, cy, fr * 1.02, fr * 0.95); strokeW(g, o.rim || '#3a4a6a', r * 0.008);
+    g.restore();
+    hand(C, g, H, x + Math.sin(rot) * r * 0.1, y + r * 0.22, rot * 0.6, 0.8, 'hold', o.glove || cf._gloveC || H.sp.b, sd, hopt(o, cf));
+  };
+  // 对孩子来说太大的话筒（双手握着）
+  PROP.mic = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, cx = B.cx + r * 0.02, tilt = -0.08, ux = Math.sin(tilt), uy = -Math.cos(tilt), y0 = B.ny + r * 0.85, len = r * 0.48, hw = r * 0.04, i;
+    var tx = cx + ux * len, ty = y0 + uy * len, gr = r * 0.085;
+    // 线
+    g.beginPath(); g.moveTo(cx - ux * r * 0.05, y0 - uy * r * 0.05); g.bezierCurveTo(cx + r * 0.05, y0 + r * 0.1, cx + r * 0.25, y0 + r * 0.05, cx + r * 0.3, B.bot + 10); strokeW(g, '#101014', r * 0.016); strokeW(g, '#2a2a30', r * 0.009);
+    // 手柄
+    piece(C, g, { f: function (g2) { g2.beginPath(); g2.moveTo(cx - hw * 0.8, y0); g2.lineTo(tx - hw, ty + r * 0.03); g2.lineTo(tx + hw, ty + r * 0.03); g2.lineTo(cx + hw * 0.8, y0); g2.quadraticCurveTo(cx, y0 + r * 0.03, cx - hw * 0.8, y0); g2.closePath(); }, fill: '#22222a',
+      sh: function (g2) { g2.fillStyle = K.lin(g2, cx - hw, 0, cx + hw, 0, [A('#8a8a9a', C.l >= 1 ? 0.5 : 0.25), A('#22222a', 0), A('#000', 0.5)]); g2.fillRect(cx - r * 0.1, ty, r * 0.2, len + r * 0.1); }, ln: '#000000', lw: 1.2 * u, ow: 2 * u });
+    rrect(g, tx - hw * 1.15, ty + r * 0.01, hw * 2.3, r * 0.035, r * 0.008); fillC(g, '#6a6a74'); strokeW(g, '#1a1a1e', 1 * u);
+    // 网罩
+    piece(C, g, { f: function (g2) { circ(g2, tx, ty - gr * 0.7, gr); }, fill: '#9a9ca8', sh: function (g2) {
+      if (C.m >= 1) { g2.strokeStyle = A('#3a3a44', 0.55); g2.lineWidth = 0.8 * u; for (i = -6; i <= 6; i++) { g2.beginPath(); g2.moveTo(tx + i * gr * 0.16 - gr, ty - gr * 1.7); g2.lineTo(tx + i * gr * 0.16 + gr, ty + gr * 0.3); g2.stroke(); g2.beginPath(); g2.moveTo(tx + i * gr * 0.16 + gr, ty - gr * 1.7); g2.lineTo(tx + i * gr * 0.16 - gr, ty + gr * 0.3); g2.stroke(); } }
+      g2.fillStyle = K.rad(g2, tx - gr * 0.35, ty - gr * 1.05, 0, gr * 1.3, [A('#ffffff', C.l >= 1 ? 0.6 : 0.3), A('#ffffff', 0), A('#000', 0.45)]); g2.fillRect(tx - gr * 1.2, ty - gr * 1.9, gr * 2.4, gr * 2.4);
+    }, ln: '#2a2a30', lw: 1.2 * u, ow: 2 * u });
+    // 双手（孩子的小手，从两侧握住手柄）
+    var kk = 0.6, h1 = [lerp(cx, tx, 0.28), lerp(y0, ty, 0.28)], h2 = [lerp(cx, tx, 0.62), lerp(y0, ty, 0.62)];
+    if (o.bare) skinForearm(C, g, H, B, B.cx - B.sw * 0.6, h1[0] - r * 0.1, h1[1] + r * 0.03, { roll: 0 }); else forearm(C, g, B, B.cx - B.sw * 0.6, h1[0] - r * 0.11, h1[1] + r * 0.03, cf._sleeveC, cf._cuffC);
+    hand(C, g, H, h1[0] - r * 0.1, h1[1], PI / 2 + tilt, kk, 'hold', H.sp.b, -1, { skin: true });
+    if (o.bare) skinForearm(C, g, H, B, B.cx + B.sw * 0.6, h2[0] + r * 0.1, h2[1] + r * 0.03, { roll: 0 }); else forearm(C, g, B, B.cx + B.sw * 0.6, h2[0] + r * 0.11, h2[1] + r * 0.03, cf._sleeveC, cf._cuffC);
+    hand(C, g, H, h2[0] + r * 0.1, h2[1], -PI / 2 + tilt, kk, 'hold', H.sp.b, 1, { skin: true });
+  };
+  // 戴白手套的右手拿着咬了一口的巧克力
+  PROP.choco = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || -1, x = B.cx + sd * B.sw * 0.42, y = B.ny + r * 0.62, i;
+    forearm(C, g, B, B.cx + sd * B.sw * 0.95, x + sd * r * 0.02, y + r * 0.24, cf._sleeveC, cf._cuffC);
+    g.save(); g.translate(x, y); g.rotate(-sd * 0.12);
+    var w = r * 0.1, h = r * 0.3, ct = '#5a3020';
+    // 巧克力（上半露出，带咬口）
+    var choc = function (g2) { g2.beginPath(); g2.moveTo(-w / 2, -h * 0.1); g2.lineTo(-w / 2, -h / 2 + r * 0.02); g2.arc(-w / 2 + r * 0.035, -h / 2 + r * 0.01, r * 0.03, PI * 0.95, PI * 0.05, true); g2.arc(w / 2 - r * 0.01, -h / 2 + r * 0.025, r * 0.025, PI * 1.1, 0.1, true); g2.lineTo(w / 2, -h * 0.1); g2.closePath(); };
+    piece(C, g, { f: choc, fill: ct, sh: function (g2) { g2.strokeStyle = A('#2a140a', 0.7); g2.lineWidth = 1 * u; for (i = 0; i < 3; i++) { g2.beginPath(); g2.moveTo(-w / 2, -h * 0.1 - i * r * 0.05); g2.lineTo(w / 2, -h * 0.1 - i * r * 0.05); g2.stroke(); } g2.beginPath(); g2.moveTo(0, -h / 2); g2.lineTo(0, -h * 0.1); g2.stroke();
+      if (C.l >= 1) { g2.fillStyle = A('#c89070', 0.35); g2.fillRect(-w / 2, -h / 2, w * 0.2, h * 0.4); } }, ln: '#1a0a04', lw: 1.1 * u, ow: 1.8 * u });
+    // 锡纸 + 外包装
+    P(g, ['M', -w / 2 - r * 0.005, -h * 0.12, 'L', -w * 0.2, -h * 0.17, 'L', w * 0.1, -h * 0.11, 'L', w / 2 + r * 0.005, -h * 0.15, 'L', w / 2 + r * 0.005, -h * 0.05, 'L', -w / 2 - r * 0.005, -h * 0.05, 'Z'], 0, 1); fillC(g, C.l >= 1 ? K.lin(g, -w / 2, 0, w / 2, 0, ['#f0f0f4', '#a8a8b0', '#e0e0e8']) : '#c8c8d0'); strokeW(g, '#5a5a64', 0.9 * u);
+    piece(C, g, { f: function (g2) { rrect(g2, -w / 2 - r * 0.008, -h * 0.07, w + r * 0.016, h * 0.57, r * 0.006); }, fill: o.c || '#a02030', sh: function (g2) { g2.fillStyle = '#d8b048'; g2.fillRect(-w / 2 - r * 0.01, h * 0.05, w + r * 0.02, r * 0.014); g2.fillStyle = K.lin(g2, -w / 2, 0, w / 2, 0, [A('#ffffff', 0.25), A('#000', 0.25)]); g2.fillRect(-w, -h, w * 2, h * 2); }, ln: '#4a0a10', lw: 1.1 * u, ow: 1.8 * u });
+    g.restore();
+    hand(C, g, H, x - sd * r * 0.005, y + r * 0.22, -sd * 0.12, 0.8, 'hold', o.glove || cf._gloveC || H.sp.b, sd, hopt(o, cf));
+  };
+  // 酒壶 + 衬衫袖口上的向日葵银袖扣（o.nolink：左袖扣不见了，袖口敞开、留着线头）
+  PROP.flask_link = function (C, g, H, B, o, cf) {
+    var r = B.r, u = B.u * C.lw, sd = o.side || 1, x = B.cx + sd * B.sw * 0.45, y = B.ny + r * 0.6, i;
+    var wx = x, wy = y + r * 0.2, ex = B.cx + sd * B.sw * 0.95;
+    var ang = forearm(C, g, B, ex, wx + sd * r * 0.005, wy + r * 0.1, cf._sleeveC, cf._cuffC);
+    // 酒壶（有凹痕）
+    piece(C, g, { f: function (g2) { rrect(g2, x - r * 0.075, y - r * 0.2, r * 0.15, r * 0.28, r * 0.03); }, fill: '#b0b4bc', sh: function (g2) { g2.fillStyle = K.lin(g2, x - r * 0.08, 0, x + r * 0.08, 0, ['#e8eaf0', '#a0a4ac', '#70747c']); g2.fillRect(x - r * 0.08, y - r * 0.2, r * 0.16, r * 0.3);
+      if (C.m >= 1) { ell(g2, x + r * 0.03, y - r * 0.1, r * 0.025, r * 0.015, 0.5); fillC(g2, A('#50545c', 0.35)); g2.strokeStyle = A('#ffffff', 0.4); g2.lineWidth = 0.8 * u; rrect(g2, x - r * 0.055, y - r * 0.17, r * 0.11, r * 0.2, r * 0.02); g2.stroke(); } }, ln: '#3a3c44', lw: 1.1 * u, ow: 1.8 * u });
+    rrect(g, x - r * 0.025, y - r * 0.25, r * 0.05, r * 0.05, r * 0.01); fillC(g, '#808490'); strokeW(g, '#3a3c44', 1 * u);
+    hand(C, g, H, x, y + r * 0.2, 0, 0.8, 'hold', o.glove || cf._gloveC || H.sp.b, sd, hopt(o, cf));
+    // 露出的衬衫袖口（盖住手腕）
+    var sc = o.shirt || (cf.outfit && cf.outfit.c2) || '#e8e4d8', spp = pal(sc), cw = r * 0.095, ch = r * 0.05, cy = wy + r * 0.06;
+    g.save(); g.translate(wx, cy); g.rotate((ang || 0) * 0.35);
+    piece(C, g, { f: function (g2) { g2.beginPath(); g2.moveTo(-cw, -ch); g2.lineTo(cw, -ch); g2.lineTo(cw * 1.04, ch); g2.lineTo(-cw * 1.04, ch); g2.closePath(); }, fill: spp.b,
+      sh: function (g2) { g2.fillStyle = K.lin(g2, -cw, 0, cw, 0, [A(spp.l, 0.3), A(spp.b, 0), A(spp.s, 0.6)]); g2.fillRect(-cw * 1.2, -ch * 1.2, cw * 2.4, ch * 2.4); g2.fillStyle = A(spp.s, 0.45); g2.fillRect(-cw * 1.1, -ch, cw * 2.2, ch * 0.3); }, ln: spp.ln, lw: 1.1 * u, ow: 1.6 * u });
+    var lx = sd * cw * 0.42, ly = 0;
+    if (o.nolink) {
+      // 袖口两片错开、敞开（露出手腕）；空扣眼和一根线头
+      P(g, ['M', lx - r * 0.006, -ch, 'L', lx + sd * r * 0.05, ch, 'L', lx - sd * r * 0.01, ch, 'Z'], 0, 1); fillC(g, H.sp.s); strokeW(g, A(H.sp.ln, 0.6), 0.8 * u);
+      P(g, ['M', lx - r * 0.004, -ch, 'L', lx + sd * r * 0.035, ch * 1.25, 'L', lx + sd * r * 0.06, ch * 1.15, 'L', lx + sd * r * 0.028, -ch, 'Z'], 0, 1); fillC(g, K.shade(sc, -0.1)); strokeW(g, spp.ln, 0.9 * u);
+      ell(g, lx, ly, r * 0.016, r * 0.0055); fillC(g, A(spp.ln, 0.85));
+      g.beginPath(); g.moveTo(lx, ly); g.quadraticCurveTo(lx + sd * r * 0.03, ly + r * 0.03, lx + sd * r * 0.01, ly + r * 0.07); strokeW(g, A('#7a7060', 0.9), 1.4 * u); g.beginPath(); g.moveTo(lx, ly); g.quadraticCurveTo(lx + sd * r * 0.03, ly + r * 0.03, lx + sd * r * 0.01, ly + r * 0.07); strokeW(g, '#f0ead8', 0.8 * u);
+    } else {
+      var lc = '#d0d4dc', pr = r * 0.03;
+      circ(g, lx + r * 0.004, ly + r * 0.005, pr * 1.05); fillC(g, A('#1a1a20', 0.3));
+      for (i = 0; i < 12; i++) { var a = i / 12 * PI * 2; ell(g, lx + Math.cos(a) * pr * 0.58, ly + Math.sin(a) * pr * 0.58, pr * 0.42, pr * 0.17, a); fillC(g, C.l >= 1 ? (i < 6 ? '#eef0f4' : '#a8acb6') : lc); strokeW(g, '#4a4e58', 0.7 * u); }
+      circ(g, lx, ly, pr * 0.42); fillC(g, C.l >= 1 ? K.rad(g, lx - pr * 0.15, ly - pr * 0.15, 0, pr * 0.5, ['#ffffff', '#a8acb8', '#4a4e58']) : '#9a9ea8'); strokeW(g, '#2a2c34', 0.8 * u);
+      if (C.m >= 1) for (i = 0; i < 5; i++) { circ(g, lx + Math.cos(i * 1.3) * pr * 0.2, ly + Math.sin(i * 1.3) * pr * 0.2, pr * 0.05); fillC(g, '#3a3c44'); }
+    }
+    g.restore();
+  };
+
+  /* ---------- 面具：木雕杜鹃 ---------- */
+  function slotGlow(C, g, lx, ly, er, L, gl, gc, s, u) {
+    var k = L.s * (0.65 + gl * 0.45), col = K.mix('#5a0008', gc, Math.min(1, 0.35 + gl * 0.65)), hot = K.mix(gc, '#ffffff', 0.45 * Math.min(1, gl)), j;
+    g.save(); ell(g, lx, ly, er * 1.15, er * 0.85); g.clip();
+    if (L.k === 'dot') { circ(g, lx, ly, er * 0.42 * k); fillC(g, col); circ(g, lx, ly, er * 0.18 * k); fillC(g, hot); }
+    else if (L.k === 'arc') { g.beginPath(); g.arc(lx, ly + er * 0.35, er * 0.5, PI * 1.12, PI * 1.88); strokeW(g, col, er * 0.32 * k); g.beginPath(); g.arc(lx, ly + er * 0.35, er * 0.5, PI * 1.2, PI * 1.8); strokeW(g, hot, er * 0.12 * k); }
+    else if (L.k === 'low') { ell(g, lx, ly + er * 0.4, er * 0.32 * k, er * 0.2 * k); fillC(g, col); ell(g, lx, ly + er * 0.42, er * 0.13 * k, er * 0.08 * k); fillC(g, hot); }
+    else if (L.k === 'slit') { g.save(); g.translate(lx, ly); g.rotate(s * 0.45); ell(g, 0, 0, er * 0.62 * k, er * 0.16 * k); fillC(g, col); ell(g, 0, 0, er * 0.4 * k, er * 0.06 * k); fillC(g, hot); g.restore(); }
+    else if (L.k === 'ring') { circ(g, lx, ly, er * 0.5 * k); strokeW(g, col, er * 0.14); circ(g, lx, ly, er * 0.14 * k); fillC(g, hot); }
+    else if (L.k === 'side') { circ(g, lx + er * 0.38, ly - er * 0.25, er * 0.32 * k); fillC(g, col); circ(g, lx + er * 0.38, ly - er * 0.25, er * 0.13 * k); fillC(g, hot); }
+    else if (L.k === 'pin') { circ(g, lx, ly, er * 0.12 * k); fillC(g, hot); if (C.m >= 1) for (j = 0; j < 2; j++) { circ(g, lx, ly, er * (0.4 + j * 0.25)); strokeW(g, A(gc, 0.5 - j * 0.2), 1.2 * u); } }
+    else { ell(g, lx, ly + er * 0.08, er * 0.75 * k, er * 0.08 * k); fillC(g, col); ell(g, lx, ly + er * 0.08, er * 0.45 * k, er * 0.035 * k); fillC(g, hot); }
+    g.restore();
+  }
+  MASK.cuckoo = { cover: 'full', draw: function (C, g, H, B, cf, X, o) {
+    var r = H.r, u = H.u * C.lw, cx = H.cx, fw = H.fw, c = o.c || '#7e7e7a', cap = o.c2 || '#4a4c52', p = pal(c), s, i, j;
+    var name = X._name || 'normal', L = OWL_LIGHT[name] || OWL_LIGHT.normal, gl = X.glow === undefined ? 0.6 : X.glow, gc = (cf.glow && cf.glow.c) || o.glowC || '#ff3a24';
+    var ey = H.eyeY - r * 0.005, ex = H.ex * 1.08, er = r * (H.chibi ? 0.06 : 0.05), top = H.T + r * 0.02, bot = H.C + r * 0.02;
+    var woodTex = function (cc, seed) { return C.t > 0 ? ['wood', { c1: K.shade(cc, -0.12), c2: K.shade(cc, 0.06), gap: K.shade(cc, -0.3), planks: 1, dir: 'v', ring: 3.5, seed: seed }, 96] : null; };
+    // 兜帽内的黑暗
+    sym(g, cx, [0, H.T - r * 0.03], [[fw * 0.7, H.T - r * 0.03, fw * 1.1, H.T + r * 0.15, fw * 1.1, H.eyeY], [fw * 1.1, H.C, 0, H.C + r * 0.12]]);
+    g.fillStyle = K.rad(g, cx, H.eyeY, r * 0.1, r * 0.7, ['#0e0c0c', '#040304']); g.fill();
+    // 面：圆顶的鸟头，向下收窄到喙
+    var mf = function (g2) { sym(g2, cx, [0, top], [[fw * 0.55, top - r * 0.005, fw * 0.95, top + r * 0.1, fw * 1.02, ey - r * 0.04], [fw * 1.08, ey + r * 0.12, fw * 0.92, H.noseY + r * 0.08, fw * 0.55, H.mouthY + r * 0.02], [fw * 0.3, H.mouthY + r * 0.06, fw * 0.12, bot - r * 0.02, 0, bot]]); };
+    piece(C, g, { f: mf, fill: p.b, tex: woodTex(c, 31), sh: function (g2) {
+      // 头顶的深灰"帽"（刻出的羽毛鳞片）
+      g2.beginPath(); g2.moveTo(cx - fw * 1.05, ey - r * 0.1); g2.bezierCurveTo(cx - fw * 0.7, ey - r * 0.16, cx - fw * 0.25, ey - r * 0.12, cx, ey - r * 0.06); g2.bezierCurveTo(cx + fw * 0.25, ey - r * 0.12, cx + fw * 0.7, ey - r * 0.16, cx + fw * 1.05, ey - r * 0.1); g2.lineTo(cx + fw, top - r * 0.1); g2.lineTo(cx - fw, top - r * 0.1); g2.closePath();
+      fillC(g2, A(cap, 0.85));
+      if (C.m >= 1) { g2.strokeStyle = A('#2a2826', 0.55); g2.lineWidth = 1 * u; for (j = 0; j < 5; j++) for (i = -6; i <= 6; i++) { var sx = cx + i * r * 0.06 + (j % 2) * r * 0.03, sy = top + r * 0.04 + j * r * 0.05; if (Math.abs(sx - cx) > fw * (0.95 - j * 0.05) || sy > ey - r * 0.08 - Math.abs(sx - cx) * 0.1) continue; g2.beginPath(); g2.arc(sx, sy, r * 0.028, 0.15 * PI, 0.85 * PI); g2.stroke(); } }
+      // 两颊的刀痕（顺着脸的方向）
+      if (C.m >= 1) for (s = -1; s <= 1; s += 2) { g2.strokeStyle = A(p.d, 0.4); g2.lineWidth = 1 * u; for (j = 0; j < 4; j++) { g2.beginPath(); g2.moveTo(cx + s * fw * (0.45 + j * 0.13), ey + r * 0.07); g2.quadraticCurveTo(cx + s * fw * (0.5 + j * 0.1), H.noseY + r * 0.02, cx + s * fw * (0.25 + j * 0.08), H.mouthY + r * 0.02 + j * r * 0.01); g2.stroke(); } }
+      // 横纹（杜鹃的胸纹延伸到喉部）
+      g2.strokeStyle = A('#3a3834', 0.28); g2.lineWidth = r * 0.01;
+      for (j = 0; j < 4; j++) { var yy = H.mouthY - r * 0.02 + j * r * 0.04; g2.beginPath(); g2.moveTo(cx - fw * (0.5 - j * 0.1), yy); g2.quadraticCurveTo(cx, yy + r * 0.02, cx + fw * (0.5 - j * 0.1), yy); g2.stroke(); }
+      // 光影（左上主光）
+      if (C.l >= 1) { g2.fillStyle = K.rad(g2, cx - fw * 0.4, top + r * 0.12, r * 0.05, r * 0.62, [[0, A('#fffaf0', 0.3)], [0.5, A('#ffffff', 0)], [1, A('#100a08', 0.5)]]); g2.fillRect(cx - r, top - r * 0.2, r * 2, r * 1.2); }
+      else { g2.fillStyle = A(p.s, 0.35); g2.fillRect(cx + fw * 0.4, top - r * 0.2, r, r * 1.2); }
+    }, ln: '#1e1c1a', lw: 1.3 * u, ow: 2.4 * u });
+    // 雕出的眼窝：深色的杏仁形 + 红色眼圈 + 黑洞
+    for (s = -1; s <= 1; s += 2) {
+      var hx = cx + s * ex;
+      ell(g, hx, ey, er * 2.1, er * 1.45, s * 0.12); fillC(g, A('#141210', 0.6));
+      // 雕出的眉骨（压低的斜脊，让鸟脸显得凶）
+      g.beginPath(); g.moveTo(hx - s * er * 2.2, ey - er * 1.0); g.quadraticCurveTo(hx, ey - er * 2.3, hx + s * er * 2.4, ey - er * 1.9); g.quadraticCurveTo(hx, ey - er * 1.7, hx - s * er * 2.2, ey - er * 1.0); g.closePath(); fillC(g, A('#2a2a2e', 0.75));
+      if (C.l >= 1) { g.beginPath(); g.moveTo(hx - s * er * 1.8, ey - er * 1.45); g.quadraticCurveTo(hx, ey - er * 2.15, hx + s * er * 2.0, ey - er * 1.95); strokeW(g, A('#d8d4c8', 0.35), 1 * u); }
+      ell(g, hx, ey, er * 1.5, er * 1.12, s * 0.12); fillC(g, C.l >= 1 ? K.rad(g, hx - er * 0.3, ey - er * 0.3, er * 0.4, er * 1.5, ['#f4d060', '#c8901c', '#5a3808']) : '#c8901c'); strokeW(g, '#2a1a06', 1.1 * u);
+      ell(g, hx, ey, er * 1.12, er * 0.82, s * 0.12); fillC(g, '#030102');
+      if (C.m >= 1) { g.beginPath(); g.moveTo(hx + s * er * 1.6, ey - er * 0.2); g.lineTo(hx + s * er * 2.6, ey - er * 0.6); strokeW(g, A('#2a2826', 0.7), 1.2 * u); }
+    }
+    // 眼里的红光
+    for (s = -1; s <= 1; s += 2) { var lx = cx + s * ex; slotGlow(C, g, lx, ey, er, L, gl, gc, s, u); if (C.l >= 1) K.glow(g, lx, ey + (L.k === 'low' ? er * 0.4 : 0), r * (0.09 + gl * 0.1) * L.s, gc, 0.18 + gl * 0.38); }
+    // 喙：细长、略向下弯，上下喙之间一条刻线
+    var bt = ey - r * 0.065, btip = H.mouthY + r * 0.1, bw = r * 0.062;
+    var beak = function (g2) { g2.beginPath(); g2.moveTo(cx - bw, bt); g2.bezierCurveTo(cx - bw * 1.35, bt + r * 0.12, cx - bw * 0.7, btip - r * 0.1, cx - r * 0.004, btip); g2.bezierCurveTo(cx + bw * 0.25, btip - r * 0.02, cx + bw * 0.75, btip - r * 0.12, cx + bw * 1.3, bt + r * 0.12); g2.bezierCurveTo(cx + bw * 1.15, bt + r * 0.04, cx + bw * 1.05, bt + r * 0.01, cx + bw, bt); g2.quadraticCurveTo(cx, bt - r * 0.04, cx - bw, bt); g2.closePath(); };
+    piece(C, g, { f: beak, fill: '#3a3632', tex: woodTex('#3a3632', 7), sh: function (g2) {
+      g2.fillStyle = K.lin(g2, cx - bw, 0, cx + bw, 0, [A('#c8c0b0', C.l >= 1 ? 0.55 : 0.25), A('#3a3632', 0), A('#000', 0.55)]); g2.fillRect(cx - bw * 1.3, bt - r * 0.05, bw * 2.6, btip - bt + r * 0.1);
+      g2.fillStyle = A('#d8b040', 0.3); g2.beginPath(); g2.moveTo(cx - bw, bt + r * 0.02); g2.quadraticCurveTo(cx - bw * 1.05, bt + r * 0.09, cx - bw * 0.75, bt + r * 0.14); g2.lineTo(cx - bw * 0.45, bt + r * 0.1); g2.quadraticCurveTo(cx - bw * 0.6, bt + r * 0.05, cx - bw * 0.5, bt); g2.closePath(); g2.fill();
+      g2.save(); g2.scale(-1, 1); g2.translate(-cx * 2, 0); g2.beginPath(); g2.moveTo(cx - bw, bt + r * 0.02); g2.quadraticCurveTo(cx - bw * 1.05, bt + r * 0.09, cx - bw * 0.75, bt + r * 0.14); g2.lineTo(cx - bw * 0.45, bt + r * 0.1); g2.quadraticCurveTo(cx - bw * 0.6, bt + r * 0.05, cx - bw * 0.5, bt); g2.closePath(); g2.fill(); g2.restore();
+    }, ln: '#0e0c0a', lw: 1.2 * u, ow: 2 * u });
+    g.beginPath(); g.moveTo(cx - bw * 0.7, bt + r * 0.11); g.quadraticCurveTo(cx - r * 0.005, bt + r * 0.13, cx + r * 0.008, btip - r * 0.01); strokeW(g, A('#0e0c0a', 0.85), 1.1 * u);
+    for (s = -1; s <= 1; s += 2) { ell(g, cx + s * bw * 0.35, bt + r * 0.04, r * 0.006, r * 0.01); fillC(g, '#0e0c0a'); }
+    if (C.l >= 1) { g.beginPath(); g.moveTo(cx - bw * 0.2, bt + r * 0.01); g.bezierCurveTo(cx - bw * 0.35, bt + r * 0.1, cx - bw * 0.25, btip - r * 0.08, cx - r * 0.006, btip - r * 0.02); strokeW(g, A('#e8e0d0', 0.4), 1.4 * u); }
+    if (C.m >= 1) { g.save(); g.translate(cx, ey); g.scale(0.93, 0.95); g.translate(-cx, -ey); mf(g); strokeW(g, A('#141210', 0.3), 1.2 * u); g.restore(); }
+    // 额头上的一颗木钉（修补过的痕迹）
+    circ(g, cx + fw * 0.35, top + r * 0.06, r * 0.009); fillC(g, '#2a2826'); if (C.l >= 1) { circ(g, cx + fw * 0.35 - r * 0.003, top + r * 0.057, r * 0.003); fillC(g, A('#ffffff', 0.5)); }
+    // 兜帽的阴影（按情绪）
+    var shd = name === 'dark' ? 0.75 : name === 'angry' ? 0.5 : name === 'sad' ? 0.35 : name === 'shock' ? 0.15 : 0.25, depth = name === 'dark' ? ey + r * 0.08 : name === 'angry' ? ey - r * 0.03 : ey - r * 0.1;
+    g.save(); mf(g); g.clip();
+    g.fillStyle = K.lin(g, 0, top - r * 0.1, 0, depth, [[0, A('#080406', shd)], [0.7, A('#080406', shd * 0.6)], [1, A('#080406', 0)]]); g.fillRect(cx - r, top - r * 0.2, r * 2, depth - top + r * 0.2);
+    if (name === 'sad') { g.fillStyle = K.lin(g, cx - fw, 0, cx + fw, 0, [A('#080406', 0), A('#080406', 0.35)]); g.fillRect(cx - r, top, r * 2, r); }
+    g.restore();
+    if (C.l >= 1) { g.save(); g.globalCompositeOperation = 'lighter'; for (s = -1; s <= 1; s += 2) { var gx = cx + s * ex; g.fillStyle = K.rad(g, gx, ey, 0, er * 0.7, [A(gc, 0.35 * gl), A(gc, 0)]); g.fillRect(gx - er, ey - er, er * 2, er * 2); } g.restore(); }
+  } };
+
+  /* ---------- 小人用的简化道具 ---------- */
+  function sprHand(G, S, sd) { return [G.cx + sd * G.bw * 1.13, G.hipY + S.r * 0.07]; }
+  SPR_HOLD.wrench = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || 1); g.beginPath(); g.moveTo(h[0], h[1] + r * 0.2); g.lineTo(h[0] + r * 0.12, h[1] - r * 0.6); strokeW(g, '#3a3c40', r * 0.08); strokeW(g, '#a0a4aa', r * 0.05); circ(g, h[0] + r * 0.13, h[1] - r * 0.65, r * 0.08); fillC(g, '#a0a4aa'); strokeW(g, '#3a3c40', S.u * C.lw); };
+  SPR_HOLD.keys = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || 1); circ(g, h[0], h[1] + r * 0.12, r * 0.06); strokeW(g, '#8a7a58', r * 0.02); for (var i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(h[0] + i * r * 0.03, h[1] + r * 0.17); g.lineTo(h[0] + i * r * 0.05, h[1] + r * 0.32); strokeW(g, '#8a7a58', r * 0.025); } };
+  SPR_HOLD.folder = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || 1); g.save(); g.translate(h[0], h[1] - r * 0.1); g.rotate(-0.15); rrect(g, -r * 0.1, -r * 0.14, r * 0.2, r * 0.27, r * 0.02); fillC(g, o.c || '#5a6a5a'); strokeW(g, '#1a2018', S.u * C.lw); g.fillStyle = '#fbfaf4'; g.fillRect(-r * 0.08, -r * 0.17, r * 0.15, r * 0.04); g.restore(); };
+  SPR_HOLD.verdict = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || 1); g.save(); g.translate(h[0], h[1] - r * 0.12); g.rotate(0.2); rrect(g, -r * 0.08, -r * 0.11, r * 0.16, r * 0.2, r * 0.01); fillC(g, '#f2ecdc'); strokeW(g, '#5a5040', S.u * C.lw); g.fillStyle = '#c02a20'; g.fillRect(-r * 0.05, r * 0.03, r * 0.04, r * 0.04); g.restore(); };
+  SPR_HOLD.cane_silver = function (C, g, S, o, cf, G) { var r = S.r, kx = G.cx + (o.side || 1) * G.bw * 1.35; g.beginPath(); g.moveTo(kx, G.hipY + r * 0.05); g.lineTo(kx + r * 0.04, G.feet - 2); strokeW(g, '#1a1010', r * 0.06); strokeW(g, '#3a2418', r * 0.035); circ(g, kx, G.hipY + r * 0.02, r * 0.06); fillC(g, '#c8ccd4'); strokeW(g, '#3a3c44', S.u * C.lw);
+    if (o.drape) { var sd = -(o.side || 1), dx = G.cx + sd * G.bw * 1.1; rrect(g, dx - r * 0.12, G.hipY - r * 0.05, r * 0.24, r * 0.5, r * 0.05); fillC(g, o.drape === true ? '#e8c030' : o.drape); strokeW(g, '#6a5010', S.u * C.lw); } };
+  SPR_HOLD.scrapbook = function (C, g, S, o, cf, G) { var r = S.r, sd = o.side || 1; rrect(g, G.cx + sd * G.bw * 0.95 - r * 0.12, G.shY + r * 0.35, r * 0.24, r * 0.34, r * 0.03); fillC(g, '#ece4d0'); rrect(g, G.cx + sd * G.bw * 0.95 - r * 0.13, G.shY + r * 0.33, r * 0.24, r * 0.34, r * 0.03); fillC(g, o.c || '#5a3a2a'); strokeW(g, '#2a1a10', S.u * C.lw); };
+  SPR_HOLD.juzu = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || -1), i; for (i = 0; i < 9; i++) { var a = i / 8 * PI; circ(g, h[0] + Math.cos(a) * r * 0.06, h[1] + r * 0.05 + Math.sin(a) * r * 0.16, r * 0.022); fillC(g, '#4a2c1c'); } g.fillStyle = '#5a3a6a'; g.fillRect(h[0] - r * 0.02, h[1] + r * 0.22, r * 0.04, r * 0.1); };
+  SPR_HOLD.carving = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || -1); ell(g, h[0], h[1] - r * 0.1, r * 0.08, r * 0.05, -0.3); fillC(g, '#caa070'); strokeW(g, '#6a4a20', S.u * C.lw); };
+  SPR_HOLD.uchiwa = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || 1); g.beginPath(); g.moveTo(h[0], h[1]); g.lineTo(h[0] + r * 0.05, h[1] - r * 0.15); strokeW(g, '#b88a50', r * 0.025); circ(g, h[0] + r * 0.08, h[1] - r * 0.28, r * 0.14); fillC(g, o.c || '#f4f2ea'); strokeW(g, o.rim || '#3a4a6a', S.u * C.lw * 1.2); };
+  SPR_HOLD.mic = function (C, g, S, o, cf, G) { var r = S.r; g.beginPath(); g.moveTo(G.cx, G.hipY - r * 0.05); g.lineTo(G.cx, G.shY + r * 0.15); strokeW(g, '#22222a', r * 0.06); circ(g, G.cx, G.shY + r * 0.1, r * 0.07); fillC(g, '#9a9ca8'); strokeW(g, '#2a2a30', S.u * C.lw); for (var s = -1; s <= 1; s += 2) { circ(g, G.cx + s * r * 0.05, G.hipY - r * (s < 0 ? 0.12 : 0.25), r * 0.06); fillC(g, cf.skin); strokeW(g, '#5a3a30', S.u * C.lw); } };
+  SPR_HOLD.choco = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || -1); rrect(g, h[0] - r * 0.04, h[1] - r * 0.22, r * 0.08, r * 0.2, r * 0.01); fillC(g, '#5a3020'); g.fillStyle = o.c || '#a02030'; g.fillRect(h[0] - r * 0.045, h[1] - r * 0.12, r * 0.09, r * 0.1); };
+  SPR_HOLD.slide = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || 1); g.fillStyle = A('#d8e8f0', 0.8); g.fillRect(h[0] - r * 0.08, h[1] - r * 0.13, r * 0.16, r * 0.05); };
+  SPR_HOLD.flask_link = function (C, g, S, o, cf, G) { var r = S.r, h = sprHand(G, S, o.side || 1); rrect(g, h[0] - r * 0.05, h[1] - r * 0.2, r * 0.1, r * 0.16, r * 0.02); fillC(g, '#b0b4bc'); strokeW(g, '#3a3c44', S.u * C.lw); };
+
+
   /* ====================== 配置解析 ====================== */
   var NEUTRAL = { sex: 'm', age: 30, height: 170, skin: '#dccabe', hair: { style: 'short', color: '#4a4a56' }, eyes: { shape: 'round', color: '#505064' },
     outfit: { k: 'shirt', c: '#70747e' }, _placeholder: 1 };
@@ -4383,10 +5334,16 @@
     return o;
   }
   function resolve(id) {
+    // 变体：'id@名' 取 cast[id].variants[名]（沿 base 链查找）叠加在最后；HC.alias 可把别名映射成 'id@名'
+    var vname = null, at;
+    if (HC.alias && HC.alias.hasOwnProperty(id)) id = HC.alias[id];
+    id = String(id); at = id.indexOf('@');
+    if (at > 0) { vname = id.slice(at + 1); id = id.slice(0, at); }
     var cast = HC.cast || {}, raw = cast[id], chain = [], guard = 0, i;
     if (!raw) raw = fromVisual(id);
     chain.unshift(raw);
     while (chain[0].base && cast[chain[0].base] && guard++ < 8) chain.unshift(cast[chain[0].base]);
+    if (vname) { var vv = null; for (i = chain.length - 1; i >= 0 && !vv; i--) if (chain[i].variants && chain[i].variants[vname]) vv = chain[i].variants[vname]; if (vv) chain.push(vv); }
     var cf = {};
     for (i = 0; i < chain.length; i++) cf = merge(cf, chain[i]);
     for (i = chain.length - 1; i >= 0; i--) if (chain[i].hasOwnProperty('hold')) { cf.hold = chain[i].hold; break; }

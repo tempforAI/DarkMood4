@@ -804,6 +804,7 @@ arisaka: 不，什么也不用说。
 : 吉良抱着相机，蜂谷满手机油，雏扶着御堂先生的轮椅进来。圆城师父说经卷收拾好了，坐在最边上。
 @se footsteps
 : 最后进来的是柏木先生。
+@set look_kashiwagi patch
 : 他的右眼上，戴着一只黑色的眼罩。
 hachiya[surprise]: ……哟！柏木律师，这是要去当海盗啊？
 kashiwagi: 眼睛发炎了。
@@ -1015,6 +1016,7 @@ kira{吉良的声音}: 怎么了！到底怎么了！
 > 可是刚才，有什么东西从香炉和我之间经过了。
 @wait 800
 @se generator
+@set look_kashiwagi patch_nolink
 : 远处，发电机「突、突、突」地咳了几声——然后轰地转了起来。
 @caption 9月23日 20:44 中央看守所
 @flash white
@@ -1954,6 +1956,7 @@ ritsu: 睁着那只眼的人，是您。柏木浩二先生。
 kashiwagi: ……全票啊。
 kashiwagi: 我当了三十年律师，第一次见到全票。
 : 他抬起左手，把眼罩摘了下来。
+@set look_kashiwagi nolink
 : 右眼眨了两下。不红，不肿，清清亮亮的。在工作灯底下，它眯得比左眼更厉害。
 kashiwagi: 你看，一点也没发炎。
 kashiwagi: 五个钟头。我坐在房间里，一直数着。数到后来，觉得这只眼睛比我这个人还清醒。

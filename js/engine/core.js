@@ -137,13 +137,20 @@
       var out = (DM.GAME.outdoor || []).indexOf(id) >= 0;
       return { lights: [], key: null, outdoor: out };
     },
+    // 剧本可用 @set look_<角色> <变体> 切换立绘变体（js/hd/cast.js 的 variants），@set look_<角色> 0 还原
+    look: function (id) {
+      var St = DM.State, f = St && St.s && St.s.flags && St.s.flags['look_' + id];
+      return (f && typeof f === 'string' && String(id).indexOf('@') < 0) ? id + '@' + f : id;
+    },
     portrait: function (id, ex) {
+      id = this.look(id);
       return tryArt(function () { return hd() ? DM.HDArt.getPortrait(id, ex || 'normal') : px() && px().getPortrait(id, ex || 'normal'); },
         function () { return placeholder(80, 112, '#333'); });
     },
-    hasPortrait: function (id, ex) { return hd() ? DM.HDArt.has('pt', id, ex || 'normal') : true; },
+    hasPortrait: function (id, ex) { id = this.look(id); return hd() ? DM.HDArt.has('pt', id, ex || 'normal') : true; },
     // 界面里用的小立绘（菜单、手账、投票卡片）
     thumb: function (id, ex) {
+      id = this.look(id);
       return tryArt(function () { return hd() ? DM.HDArt.getPortraitThumb(id, ex || 'normal', 240) : px() && px().getPortrait(id, ex || 'normal'); },
         function () { return placeholder(80, 112, '#333'); });
     },
