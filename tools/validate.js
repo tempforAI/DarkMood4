@@ -21,10 +21,11 @@ var freetime = null;
 DM.registerChapter = function (c) { chapters[c.id] = c; };
 DM.registerFreetime = function (f) { freetime = f; };
 
-var BGM = 'title daily calm island mystery investigate tension horror sad trial debate truth judge finale ending snow village lament station musicbox nighttrain owl stop'.split(' ');
-var SE = 'select ok ng door knock bell thunder scream crash glass footsteps splash fire wave getitem gavel heartbeat shout slash clock phone wind chime snowstep creak owl depart train foghorn vhs typing post'.split(' ');
+var BGM = 'title daily calm island mystery investigate tension horror sad trial debate truth judge finale ending snow village lament station musicbox nighttrain owl prison cuckoo rainy gallows homeward stop'.split(' ');
+var SE = 'select ok ng door knock bell thunder scream crash glass footsteps splash fire wave getitem gavel heartbeat shout slash clock phone wind chime snowstep creak owl depart train foghorn vhs typing post cuckoo cuckoo1 cuckoo_tune page trapdoor gate keys latch generator powerdown drip water bead mic'.split(' ');
 var ICONS = ('knife key note letter rope string feather bottle pill photo book diary clock bell cloth paint shoe footprint tape recorder ring hairpin candle fire map blueprint plate glass cup violin card lamp window door cage sand boat cable wax sequin tooth doll testimony body generic mask moth snow ice charcoal lantern geta shovel radio kimono ticket mill bridge pendant medicine glove' +
-  ' cake camera phone vhs scarf watch crank musicbox postcard can pc cassette splice mitten strap orderbook turntable lever monitor').split(' ');
+  ' cake camera phone vhs scarf watch crank musicbox postcard can pc cassette splice mitten strap orderbook turntable lever monitor' +
+  ' cuckoo_clock noose hood raincoat cane flour baton logbook nylon slipper plug scissors eyepatch awl cufflink beads sock fuel dossier autopsy hair scrapbook daisy receiver laptop wrench buttons yukata numcard mud coffin incense').split(' ');
 var WEATHER = ['rain', 'storm', 'fog', 'embers', 'snow', 'blizzard', 'none'];
 var FILTERS = ['night', 'dark', 'sepia', 'red', 'cold', 'dusk', 'none'];
 var GAME_TYPES = ['debate', 'rebuttal', 'present', 'pick', 'keyword', 'logic', 'reconstruct', 'vote', 'frames', 'sequence', 'compare'];
