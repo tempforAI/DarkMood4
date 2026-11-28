@@ -20,7 +20,7 @@
       ch4: '第四章 一只眼', ch5: '终章 不归谷审判'
     },
     seats: ['ritsu', 'sayo', 'hina', 'kurosu', 'kuzumi', 'hachiya', 'onizuka', 'arisaka', 'jonouchi', 'ema', 'kira', 'mido', 'kashiwagi', 'enjo'],
-    outdoor: ['tunnel', 'front_gate', 'courtyard', 'back_alley', 'bridge', 'temple', 'sawmill', 'graves', 'grave_hill', 'title', 'map'],
+    outdoor: ['tunnel', 'front_gate', 'courtyard', 'back_alley', 'bridge', 'temple', 'sawmill', 'graves', 'grave_hill', 'title'],
     cast: ['ritsu', 'sayo', 'hina', 'kurosu', 'kuzumi', 'hachiya', 'onizuka', 'arisaka', 'jonouchi', 'ema', 'kira', 'mido', 'kashiwagi', 'enjo'],
     noBond: ['ritsu', 'kurosu'],
     fates: {
