@@ -110,6 +110,9 @@
   var DEPART = '0 . 2 . 4 . 7 - - - 6 . 4 . . . | 5 . 4 . 2 . 4 - - - . . . . . . | 0 . 2 . 4 . 7 - - - 9 . 7 . . . | 8 . 7 . 6 . 7 - - - . . . . . . | ' +
                '9 . 7 . 6 . 4 - - - 5 . 6 . . . | 7 . 6 . 4 . 2 - - - . . . . . . | 4 . 5 . 6 . 4 . 2 . 1 . 0 . . . | 2 - - - 1 - - - 0 - - - . . . . |';
 
+  // 杜鹃钟里的旋律（八音盒）——第四部：「布谷」的下行三度，结尾四个音是「不如归去」
+  var CUCKOO_TUNE = '4 . 2 . 4 . 2 . 5 - 4 - 2 - - - | 3 . 1 . 3 . 1 . 4 - 3 - 1 - - - | 4 . 5 . 6 . 7 . 6 - 4 - 2 - 4 - | 3 - 2 - 1 - 2 - 0 - - - . . . . |';
+
   var TRACKS = {
     title:   { bpm: 66, root: 57, scale: 'hminor', prog: [0, 5, 3, 4, 0, 5, 1, 4], style: 'pad', mel: LULLABY, melWave: 'triangle', melOct: 12, arp: 'box', drums: null },
     daily:   { bpm: 100, root: 53, scale: 'dorian', prog: [0, 3, 6, 4], style: 'bounce', arp: 'up', mel: '4 . 4 5 4 . 2 . 3 . 2 . 1 . . . | 2 . 2 3 2 . 0 . 1 . 2 . 4 . . . | 4 . 4 5 6 . 5 . 4 . 2 . 3 . . . | 2 . 1 . 0 . 1 . 2 - - - . . . .', melWave: 'square', melOct: 12, drums: 'light' },
@@ -132,6 +135,12 @@
     musicbox: { bpm: 58, root: 60, scale: 'major', prog: [0, 5, 3, 4], style: 'sparse', arp: 'none', mel: DEPART, melWave: 'sine', melOct: 12, drums: null },
     nighttrain: { bpm: 96, root: 50, scale: 'dorian', prog: [0, 3, 0, 4, 0, 3, 5, 4], style: 'walk', arp: 'slow', drums: 'hat', mel: '. . . . 4 - - - 2 - - - . . . . | . . . . 3 - 2 - 0 - - - . . . . | . . . . 4 - - - 7 - - - . . . . | . . . . 6 - 4 - 3 - - - . . . .', melWave: 'triangle', melOct: 12 },
     owl:     { bpm: 70, root: 45, scale: 'phrygian', prog: [0, 1, 0, 6], style: 'drone', arp: 'bell', mel: '. . . . 0 - - - . . . . 1 - - - | . . . . 0 - - - . . . . . . . .', melWave: 'sine', melOct: 24, drums: 'tick' },
+    // ---- 第四部 ----
+    prison:  { bpm: 64, root: 45, scale: 'minor', prog: [0, 5, 3, 4, 0, 5, 6, 4], style: 'pad', arp: 'box', mel: CUCKOO_TUNE, melWave: 'triangle', melOct: 12, drums: null },
+    cuckoo:  { bpm: 72, root: 43, scale: 'phrygian', prog: [0, 1, 0, 6], style: 'organ', arp: 'bell', mel: '4 . 2 . . . . . 4 . 2 . . . . . | . . . . . . . . 1 - - - 0 - - - |', melWave: 'sine', melOct: 24, drums: 'tick' },
+    rainy:   { bpm: 70, root: 50, scale: 'dorian', prog: [0, 3, 0, 4, 0, 3, 5, 4], style: 'sparse', arp: 'slow', mel: '. . 4 . . . 2 . . . 3 . 2 . . . | . . 1 . . . 0 . 2 - - - . . . . | . . 4 . . . 5 . . . 7 . 6 . . . | . . 4 . . . 2 . 3 - - - . . . . |', melWave: 'triangle', melOct: 12, drums: null },
+    gallows: { bpm: 50, root: 41, scale: 'phrygian', prog: [0, 1, 0, 1, 0, 6, 5, 1], style: 'drone', arp: 'random', drums: 'heart' },
+    homeward: { bpm: 68, root: 60, scale: 'major', prog: [0, 5, 3, 4, 0, 5, 3, 4], style: 'pad', arp: 'box', mel: CUCKOO_TUNE, melWave: 'triangle', melOct: 0, drums: null },
     lament:  { bpm: 52, root: 50, scale: 'miyako', prog: [0, 1, 0, 3], style: 'drone', arp: 'bell', mel: '4 - - - 3 - 2 - 1 - - - . . . . | 2 - - - 1 - 0 - - - - - . . . .', melWave: 'sine', melOct: 12, drums: null }
   };
 
@@ -294,11 +303,36 @@
     foghorn: function (t) { tone(seBus, 'sawtooth', 73, t, 2.2, 0.16, { attack: 0.25, release: 0.5 }); tone(seBus, 'square', 146, t, 2.2, 0.04, { attack: 0.3, release: 0.5 }); noise(seBus, t, 2.2, 0.08, 'lowpass', 220, 1, { attack: 0.4 }); },
     vhs: function (t) { noise(seBus, t, 0.35, 0.3, 'bandpass', 3200, 0.8); tone(seBus, 'square', 60, t, 0.1, 0.12); noise(seBus, t + 0.3, 0.05, 0.25, 'lowpass', 900, 1); },
     typing: function (t) { for (var i = 0; i < 7; i++) noise(seBus, t + i * 0.09 + (i % 3) * 0.02, 0.025, 0.25, 'highpass', 2600, 1); },
-    post: function (t) { tone(seBus, 'sine', 1320, t, 0.06, 0.05); tone(seBus, 'sine', 1760, t + 0.05, 0.08, 0.04); }
+    post: function (t) { tone(seBus, 'sine', 1320, t, 0.06, 0.05); tone(seBus, 'sine', 1760, t + 0.05, 0.08, 0.04); },
+    // ---- 第四部 ----
+    // 杜鹃钟：小门弹开的「咔」＋三声「布谷」（风箱笛的下行三度）
+    cuckoo: function (t) {
+      noise(seBus, t, 0.04, 0.25, 'highpass', 3000, 1);
+      for (var i = 0; i < 3; i++) {
+        var u = t + 0.15 + i * 0.75;
+        tone(seBus, 'sine', 698, u, 0.22, 0.2, { attack: 0.02, release: 0.08 }); tone(seBus, 'triangle', 698, u, 0.22, 0.05, { attack: 0.02 });
+        tone(seBus, 'sine', 587, u + 0.26, 0.34, 0.18, { attack: 0.02, release: 0.15 }); tone(seBus, 'triangle', 587, u + 0.26, 0.34, 0.04, { attack: 0.02 });
+        noise(seBus, u, 0.5, 0.03, 'bandpass', 1200, 3);
+      }
+    },
+    cuckoo1: function (t) { tone(seBus, 'sine', 698, t, 0.22, 0.2, { attack: 0.02, release: 0.08 }); tone(seBus, 'sine', 587, t + 0.26, 0.34, 0.18, { attack: 0.02, release: 0.15 }); },
+    cuckoo_tune: function (t) { mbox(t, CUCKOO_SE, 0.16, 0.12); },
+    page: function (t) { noise(seBus, t, 0.18, 0.22, 'highpass', 3500, 0.7, { sweepTo: 1500 }); noise(seBus, t + 0.12, 0.1, 0.12, 'bandpass', 2500, 1); },
+    trapdoor: function (t) { tone(seBus, 'square', 70, t, 0.06, 0.2); noise(seBus, t + 0.05, 0.9, 0.7, 'lowpass', 500, 0.8, { sweepTo: 80 }); tone(seBus, 'sine', 55, t + 0.05, 0.8, 0.7, { slideTo: 30 }); noise(seBus, t + 0.3, 0.6, 0.2, 'bandpass', 900, 4, { sweepTo: 400 }); tone(seBus, 'sawtooth', 110, t + 0.35, 0.6, 0.05, { slideTo: 98 }); },
+    gate: function (t) { tone(seBus, 'sawtooth', 210, t, 0.5, 0.06, { slideTo: 150 }); noise(seBus, t + 0.45, 0.4, 0.5, 'bandpass', 700, 3); tone(seBus, 'square', 340, t + 0.45, 0.4, 0.05, { slideTo: 300 }); tone(seBus, 'sine', 120, t + 0.45, 0.5, 0.3, { slideTo: 70 }); },
+    keys: function (t) { for (var i = 0; i < 7; i++) tone(seBus, 'sine', 3200 + (i * 937) % 1800, t + i * 0.05 + (i % 2) * 0.02, 0.12, 0.04); noise(seBus, t, 0.35, 0.08, 'highpass', 5000); },
+    latch: function (t) { noise(seBus, t, 0.06, 0.5, 'bandpass', 1800, 2); tone(seBus, 'square', 600, t + 0.02, 0.05, 0.08, { slideTo: 300 }); },
+    generator: function (t) { for (var i = 0; i < 12; i++) tone(seBus, 'sawtooth', 48 + (i % 2) * 3, t + i * 0.12, 0.14, 0.1); noise(seBus, t, 1.5, 0.12, 'lowpass', 300, 1, { attack: 0.2 }); },
+    powerdown: function (t) { tone(seBus, 'sawtooth', 60, t, 1.4, 0.18, { slideTo: 18 }); noise(seBus, t, 1.2, 0.12, 'lowpass', 400, 1, { sweepTo: 50 }); },
+    drip: function (t) { [0, 0.9, 1.6].forEach(function (d) { tone(seBus, 'sine', 1400, t + d, 0.08, 0.12, { slideTo: 600 }); }); },
+    water: function (t) { noise(seBus, t, 2.6, 0.4, 'lowpass', 700, 0.6, { attack: 0.4, sweepTo: 1200 }); noise(seBus, t + 0.3, 2.0, 0.15, 'bandpass', 2500, 2, { attack: 0.5 }); },
+    bead: function (t) { for (var i = 0; i < 9; i++) tone(seBus, 'sine', 2400 + (i * 613) % 1200, t + i * 0.06 + Math.random() * 0.03, 0.07, 0.05); },
+    mic: function (t) { tone(seBus, 'sine', 2600, t, 0.35, 0.05, { slideTo: 2900 }); noise(seBus, t, 0.1, 0.1, 'bandpass', 2000, 2); }
   };;
   // 音乐盒音序（大调音阶度数，'-' 延长，'.' 休止）
   var MAJ = [0, 2, 4, 5, 7, 9, 11];
   function degToMidi(d) { d = +d; var o = Math.floor(d / 7); return 72 + o * 12 + MAJ[((d % 7) + 7) % 7]; }
+  var CUCKOO_SE = CUCKOO_TUNE.replace(/\|/g, ' ').split(/\s+/).filter(function (x) { return x; });
   var DEPART_SE = DEPART.replace(/\|/g, ' ').split(/\s+/).filter(function (x) { return x; });
   function mbox(t, seq, step, v) {
     for (var i = 0; i < seq.length; i++) {

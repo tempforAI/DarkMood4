@@ -25,9 +25,9 @@ var BGM = 'title daily calm island mystery investigate tension horror sad trial 
 var SE = 'select ok ng door knock bell thunder scream crash glass footsteps splash fire wave getitem gavel heartbeat shout slash clock phone wind chime snowstep creak owl depart train foghorn vhs typing post'.split(' ');
 var ICONS = ('knife key note letter rope string feather bottle pill photo book diary clock bell cloth paint shoe footprint tape recorder ring hairpin candle fire map blueprint plate glass cup violin card lamp window door cage sand boat cable wax sequin tooth doll testimony body generic mask moth snow ice charcoal lantern geta shovel radio kimono ticket mill bridge pendant medicine glove' +
   ' cake camera phone vhs scarf watch crank musicbox postcard can pc cassette splice mitten strap orderbook turntable lever monitor').split(' ');
-var WEATHER = ['rain', 'fog', 'embers', 'snow', 'blizzard', 'none'];
+var WEATHER = ['rain', 'storm', 'fog', 'embers', 'snow', 'blizzard', 'none'];
 var FILTERS = ['night', 'dark', 'sepia', 'red', 'cold', 'dusk', 'none'];
-var GAME_TYPES = ['debate', 'rebuttal', 'present', 'pick', 'keyword', 'logic', 'reconstruct', 'vote', 'frames', 'sequence'];
+var GAME_TYPES = ['debate', 'rebuttal', 'present', 'pick', 'keyword', 'logic', 'reconstruct', 'vote', 'frames', 'sequence', 'compare'];
 
 // 载入全部章节供跨章证据查找（失败的跳过）
 var ALLCH = {}, ORDER = [];
@@ -172,6 +172,15 @@ function validateGames(file, ch, hasEvidence) {
         if (!f.text) W(file, at + '第' + i + '帧缺少 text（画面描述）');
       });
       [].concat(g.answer).forEach(function (x) { if (typeof x !== 'number' || !g.frames[x]) E(file, at + 'answer 帧号越界 ' + x); });
+    } else if (g.type === 'compare') {
+      if (!g.left || !Array.isArray(g.left.lines) || !g.left.lines.length) E(file, at + 'compare 缺少 left.lines');
+      if (!g.right || !Array.isArray(g.right.lines) || !g.right.lines.length) { E(file, at + 'compare 缺少 right.lines'); return; }
+      if (!g.answer || typeof g.answer.line !== 'number' || !g.right.lines[g.answer.line]) { E(file, at + 'compare answer.line 越界'); return; }
+      var nw = (g.right.lines[g.answer.line].match(/\{[^}]*\}/g) || []).length;
+      if ((g.answer.weak || 0) >= nw) E(file, at + 'compare answer.weak 越界（该行只有 ' + nw + ' 个弱点）');
+      var tot = g.right.lines.join('').match(/\{[^}]*\}/g) || [];
+      if (tot.length < 3) W(file, at + 'compare 右侧弱点少于 3 个（太容易）');
+      if (!g.hint) W(file, at + '缺少 hint');
     } else if (g.type === 'sequence') {
       if (!Array.isArray(g.items) || g.items.length < 3) { E(file, at + 'sequence 至少 3 项'); return; }
       var seen = {};

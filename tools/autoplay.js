@@ -181,6 +181,12 @@ function step() {
       for (var si = 0; si < sb.length; si++) if (sb[si].textContent === txt) { click(sb[si]); return res('game_seq', placed); }
       return res('game_wait');
     }
+    if (t === 'compare') {
+      var cw = Array.from(gl.querySelectorAll('.cmp-doc.right .weakpt'));
+      var tgt = cw.filter(function (x) { return x._line === G.answer.line && x._weak === (G.answer.weak || 0); })[0];
+      if (tgt) { click(tgt); return res('game_compare'); }
+      return res('game_wait');
+    }
     if (t === 'reconstruct') {
       var fin = gl.querySelector('.recon-panel .g-foot .btn');
       if (fin) { click(fin); return res('game_recon_done'); }

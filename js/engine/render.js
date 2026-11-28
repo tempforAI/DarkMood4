@@ -208,12 +208,13 @@
   var px = new Float32Array(MAXP), py = new Float32Array(MAXP), pv = new Float32Array(MAXP), pl = new Float32Array(MAXP), pz = new Float32Array(MAXP);
   var pcount = 0, fogX = 0, time = 0;
   function seedParticles(kind) {
-    var rnd = Core.rng(kind === 'rain' ? 11 : 23), lvl = cfg ? cfg.particles : 1;
-    var n = { rain: [70, 150, 280], snow: [90, 200, 380], blizzard: [160, 340, 620], embers: [40, 70, 110] }[kind];
+    var rnd = Core.rng(kind === 'rain' || kind === 'storm' ? 11 : 23), lvl = cfg ? cfg.particles : 1;
+    var n = { rain: [70, 150, 280], storm: [130, 280, 520], snow: [90, 200, 380], blizzard: [160, 340, 620], embers: [40, 70, 110] }[kind];
     pcount = n ? n[Core.clamp(lvl | 0, 0, 2)] : 0;
     for (var i = 0; i < pcount; i++) {
       px[i] = rnd() * W; py[i] = rnd() * H; pz[i] = 0.25 + rnd() * 0.75;
       if (kind === 'rain') { pv[i] = 1500 + rnd() * 700; pl[i] = 26 + rnd() * 34; }
+      else if (kind === 'storm') { pv[i] = 2100 + rnd() * 900; pl[i] = 40 + rnd() * 50; }
       else if (kind === 'snow' || kind === 'blizzard') { pv[i] = rnd() * 6.283; pl[i] = 2 + pz[i] * 7; }
       else { pv[i] = 56 + rnd() * 104; pl[i] = 4 + (rnd() < 0.3 ? 4 : 0); }
     }
@@ -492,14 +493,15 @@
   function drawWeather(dt) {
     if (!weatherVisible()) return;
     var w = v.weather, i;
-    if (w === 'rain') {
-      g.strokeStyle = 'rgba(175,195,235,0.5)'; g.lineWidth = 1.8; g.lineCap = 'round';
+    if (w === 'rain' || w === 'storm') {
+      var st = w === 'storm', sl = st ? 0.42 : 0.18;
+      g.strokeStyle = st ? 'rgba(170,190,230,0.55)' : 'rgba(175,195,235,0.5)'; g.lineWidth = st ? 2.2 : 1.8; g.lineCap = 'round';
       g.beginPath();
       for (i = 0; i < pcount; i++) {
-        py[i] += pv[i] * dt; px[i] -= pv[i] * dt * 0.18;
+        py[i] += pv[i] * dt; px[i] -= pv[i] * dt * sl;
         if (py[i] > H) { py[i] = -pl[i]; px[i] = (px[i] + 389 * i) % (W + 160); }
         if (px[i] < -16) px[i] += W + 32;
-        g.moveTo(px[i], py[i]); g.lineTo(px[i] + pl[i] * 0.18, py[i] - pl[i]);
+        g.moveTo(px[i], py[i]); g.lineTo(px[i] + pl[i] * sl, py[i] - pl[i]);
       }
       g.stroke();
       if (!pixel && cfg.particles >= 2) {   // 地面溅起的水花

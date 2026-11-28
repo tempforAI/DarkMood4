@@ -1,4 +1,4 @@
-/* 审判小游戏：证言交锋 / 一对一对峙 / 出示证据 / 指认 / 灵光拼字 / 推理回廊 / 真相重演 / 投票 / 录像逐帧 / 时刻表推理
+/* 审判小游戏：证言交锋 / 一对一对峙 / 出示证据 / 指认 / 灵光拼字 / 推理回廊 / 真相重演 / 投票 / 录像逐帧 / 时刻表推理 / 调书对照
  * 设计原则：没有失败。答错只扣「信念」，归零自动恢复；连续答错逐步给出提示与高亮。
  */
 (function () {
@@ -81,7 +81,7 @@
     if (St.s.hp <= 0 || St.s.hp > MAXHP) St.s.hp = MAXHP;
     var fn = {
       debate: debate, rebuttal: debate, present: present, pick: pick, keyword: keyword,
-      logic: logic, reconstruct: reconstruct, vote: vote, frames: frames, sequence: sequence
+      logic: logic, reconstruct: reconstruct, vote: vote, frames: frames, sequence: sequence, compare: compare
     }[def.type];
     if (!fn) { console.error('未知小游戏类型', def.type); return Promise.resolve(); }
     G.current = def;   // 供自动测试脚本读取
@@ -592,6 +592,56 @@
         });
         card._c = c; cards.push(card);
       });
+    });
+  }
+
+  // ======================================================
+  // 调书对照（第四部）：左边是可靠的记录，右边是另一份文书——点出右边与左边矛盾的字句
+  // def: { left: {title, lines[]}, right: {title, lines[] 含 {弱点}}, answer: {line, weak}, prompt?, hint? }
+  // ======================================================
+  function compare(def) {
+    return new Promise(function (done) {
+      var L = layer(); R.setDim(0.78);
+      var ban = banner(L, def.title || '调书对照');
+      var state = { n: 0 }, over = false, weaks = [];
+      var p = el('div', 'g-panel cmp-panel', L);
+      var pr = el('div', 'g-prompt', p); pr.textContent = def.prompt || '把两份文书对照着读。右边哪一处，与左边的记录对不上？';
+      var wrap = el('div', 'cmp-wrap', p);
+      function doc(side, d, clickable) {
+        var box = el('div', 'cmp-doc ' + side, wrap);
+        el('div', 'cmp-title', box, d.title || '');
+        var body = el('div', 'cmp-body', box);
+        d.lines.forEach(function (ln, li) {
+          var row = el('div', 'cmp-line', body);
+          el('span', 'cmp-no', row, String(li + 1));
+          var tx = el('span', 'cmp-tx', row);
+          if (!clickable) { tx.textContent = ln.replace(/[{}]/g, ''); return; }
+          var wi = 0;
+          DM.splitWeak(ln).forEach(function (part) {
+            if (part.weak === undefined) { tx.appendChild(document.createTextNode(part.t)); return; }
+            var w = el('span', 'weakpt', tx, part.t);
+            w._line = li; w._weak = wi++;
+            w.addEventListener('click', function (e) { e.stopPropagation(); fire(w); });
+            weaks.push(w);
+          });
+        });
+        return box;
+      }
+      doc('left', def.left, false);
+      el('div', 'cmp-mid', wrap, '⇄');
+      doc('right', def.right, true);
+      function fire(w) {
+        if (over) return;
+        var a = def.answer || {};
+        if (w._line === a.line && w._weak === (a.weak || 0)) {
+          over = true; active = null; w.classList.add('hit');
+          succeed('对不上！').then(done); return;
+        }
+        w.classList.add('bad'); setTimeout(function () { w.classList.remove('bad'); }, 400);
+        if (wrong(L, ban, def, state, '……这一处和左边的记录并不矛盾。')) weaks.forEach(function (x) { x.classList.toggle('hl', x._line === a.line && x._weak === (a.weak || 0)); });
+      }
+      DM.Audio.se('page');
+      msg(L, '左边是可靠的记录。读右边的文书，点击与之矛盾的橙色字句。', true);
     });
   }
 })();

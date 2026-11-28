@@ -608,3 +608,59 @@
 * 杜鹃台词必须用 §3.2 的「判决书」体。
 * 不描写血腥细节；死亡以发现、反应、留白处理。
 * 不要出现任何现实中已有作品的角色名、设定名、口号；不要出现真实的人物、媒体、政党名称。
+
+---
+
+## 12. 跨章接口（所有撰写者必须遵守的 id 约定）
+
+> 各章自己的证据、标签、小游戏 id 都以章节 id 为前缀（见 SCRIPT_SPEC）。下面列的是**会被其他章节引用**的 id，名字与获得时机不得改动。
+> 证据在后面章节的 `present` / `debate` 中作为答案使用时，引擎会把那一章已持有的证据一并列出（见 games.js chapterEvidence）。
+
+### 12.1 跨章证据（id → 在哪一章、怎样获得 → 谁会用）
+
+| id | 名称 | 获得 | 引用 |
+|---|---|---|---|
+| prologue_letter | 杜鹃的信 | 序章开头自动 | 终章 |
+| prologue_rules | 杜鹃的规则（告示） | 序章 21:00 后自动 | 各章 |
+| prologue_card | 律的称呼番号卡（「被告人一舍一号：你也曾让无辜的人走上十三级台阶」） | 序章 21:00 后自动 | 终章 |
+| ch1_retrial_memo | 2003 年的再审准备书（含锯木厂女工的证言摘要，证人名字被涂黑） | 第一章搜查（久住的「判决书」里） | 第四章、终章 |
+| ch2_autopsy | 验尸报告（1994.8.16）复印件：「颈部有一串间隔约 8 毫米的圆形压痕」「无坠落伤」 | 第二章日常（雏在资料室给律看再审卷宗） | 终章 `compare` |
+| ch2_confession | 鸣泷一树自白调书（1994.9.8）复印件：「我用毛巾勒住了她」「她穿着红色的浴衣」「在桥上勒死，推到桥下」 | 第二章日常（同上） | 终章 `compare` |
+| ch2_onizuka_note | 鬼塚的搜查笔记（1994.8.20）：「出示照片一张即可」「白衬衫、手臂有疤」 | 第二章搜查（有坂收到的「判决书」） | 终章 |
+| ch2_arisaka_words | 有坂的话：「穿的是白衣服……只记得他的袖子挽着，手臂上一道红痕」 | 第二章自白后自动 | 终章 |
+| ch3_ema_notebook | 江间的原始鉴定笔记（1994）：「长约 3 毫米的毛干，断面平齐——推测为剃发后长出的短发」 | 第三章自白后自动 | 终章 |
+| ch3_recant | 鉴定撤回意见书（2006）与城之内的便条 | 第三章搜查 | 终章（可选） |
+| ch4_mido_notes | 御堂的审理手记（1996）：「勒具、衣服的颜色，两处不符。我当时选择了不看。」 | 第四章日常（御堂交给律，必经） | 终章 |
+| ch4_sawmill | 锯木厂的证言：田代ふみ，「那晚九点，一树在厂里帮我修锯子」 | 第四章自白后自动 | 终章 |
+| ch4_courtmemo | 期日外面谈记录（1995.11） | 第四章搜查 | 终章（可选） |
+| ch5_kyokai_log | 圆城的教诲日志（最后一页） | 终章搜查：教诲堂佛坛（调查两次，**可选**） | 终章；缺少 → be_ch5 |
+| ch5_clock_words | 钟里的字（「不是你的错。我不恨你。请回家吧。——一树」） | 终章搜查：杜鹃钟的小平台（调查两次，**可选**） | 真结局 |
+
+### 12.2 跨章旗标
+
+| 旗标 | 设置 | 含义 / 引用 |
+|---|---|---|
+| cuckoo_rules | 序章 21:00 广播后 | 自由时间里「杜鹃之后」才成立的台词用它分流 |
+| pact | 序章教学审判结尾 | 律的约定已成立 |
+| ch1_hina_right | 第一章投票时（旁白：雏用右手在投票纸上写下番号） | 终章「右手」的依据（主线必经） |
+| ch2_hina_right | 第二章日常（雏在值班表上签名，右手） | 同上（主线必经） |
+| ch3_sixth_grade | 第三章日常（雏对小夜说漏嘴「那年夏天我六年级」——雏若是 28 岁，1994 年应是初二） | 终章（主线必经） |
+| ch3_scar_seen | 第三章日常（小夜拨开雏被雨打湿的刘海，看见左眉的细疤） | 终章（主线必经） |
+| ch4_lefty | 第四章幕间（柏木：「鸣泷的妹妹是左撇子」） | 终章 |
+| ft_hina_N_seen / ft_sayo_N_seen 等 | 自由时间事件开头 | 可选回收 |
+
+### 12.3 新证据图标（`js/hd/icons4.js` 会画出这些；也可以用前作已有的图标）
+
+前作已有：knife key note letter rope string feather bottle pill photo book diary clock bell cloth paint shoe footprint tape recorder ring hairpin candle fire map blueprint plate glass cup violin card lamp window door cage sand boat cable wax sequin tooth doll testimony body generic mask moth snow ice charcoal lantern geta shovel radio kimono ticket mill bridge pendant medicine glove cake camera phone vhs scarf watch crank musicbox postcard can pc cassette splice mitten strap orderbook turntable lever monitor
+
+第四部新增：`cuckoo_clock`（杜鹃钟） `noose`（绞索） `hood`（白头巾） `raincoat`（黄色雨衣） `cane`（拐杖） `flour`（面粉/足迹） `baton`（警棍） `logbook`（值班日志/巡视日志） `nylon`（尼龙绳） `slipper`（橡胶拖鞋） `plug`（带铁链的橡胶塞） `scissors`（解剖剪） `eyepatch`（眼罩） `awl`（锥子） `cufflink`（袖扣） `beads`（念珠） `sock`（袜子） `fuel`（燃料桶） `dossier`（判决书/卷宗） `autopsy`（验尸报告） `hair`（毛发标本/玻片） `scrapbook`（剪报本） `daisy`（雏菊） `receiver`（门铃接收器/发射器） `laptop`（笔记本电脑） `wrench`（扳手） `buttons`（三个按钮） `yukata`（浴衣） `numcard`（称呼番号卡） `mud`（红土） `coffin`（白木棺） `incense`（线香）
+
+### 12.4 各章字数与小游戏目标
+
+| 章 | 剧本行数 | 对白字数 | 小游戏 | 调查点 | 自由时间 |
+|---|---|---|---|---|---|
+| prologue | 约 1000 | 约 2.2 万 | 5～7（教学审判） | 50～70 | 1 |
+| ch1～ch4 | 各约 1100～1300 | 各约 2.4～2.9 万 | 各 10～13 | 各 60～90 | 各 2 |
+| ch5 | 约 1300～1500 | 约 3 万 | 14～16 | 50～70 | 0 |
+
+全篇合计约 60 个小游戏，每章至少一个 `compare` 或 `frames` / `sequence`。
